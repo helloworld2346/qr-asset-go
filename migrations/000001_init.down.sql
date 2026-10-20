@@ -1,0 +1,13 @@
+DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS inventory_scans;
+DROP TABLE IF EXISTS inventory_sessions;
+DROP TABLE IF EXISTS invalidated_tokens;
+DROP TABLE IF EXISTS assignments;
+DROP TABLE IF EXISTS asset_status_histories;
+DROP TABLE IF EXISTS assets;
+DROP TABLE IF EXISTS category_attributes;
+DROP TABLE IF EXISTS attributes;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS locations;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS departments;
