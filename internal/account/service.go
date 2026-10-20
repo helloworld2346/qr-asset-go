@@ -1,0 +1,140 @@
+package account
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
+	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
+)
+
+type Service struct {
+	q dbgen.Querier
+}
+
+func NewService(q dbgen.Querier) *Service { return &Service{q: q} }
+
+type CreateInput struct {
+	Username     string `json:"username" validate:"required,min=3"`
+	Password     string `json:"password" validate:"required,min=8"`
+	Role         string `json:"role" validate:"required,oneof=admin user"`
+	DepartmentID string `json:"department_id" validate:"omitempty"`
+}
+
+type UserResponse struct {
+	ID           string `json:"id"`
+	Username     string `json:"username"`
+	Role         string `json:"role"`
+	DepartmentID string `json:"department_id,omitempty"`
+	IsLocked     bool   `json:"is_locked"`
+	CreatedAt    string `json:"created_at"`
+}
+
+type ListResult struct {
+	Items []UserResponse `json:"items"`
+	Page  int            `json:"page"`
+	Size  int            `json:"size"`
+	Total int64          `json:"total"`
+}
+
+func toResponse(u dbgen.User) UserResponse {
+	dept := ""
+	if u.DepartmentID.Valid {
+		dept = u.DepartmentID.String
+	}
+	return UserResponse{
+		ID: u.ID, Username: u.Username, Role: string(u.Role),
+		DepartmentID: dept, IsLocked: u.IsLocked,
+		CreatedAt: u.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+	}
+}
+
+func (s *Service) Create(ctx context.Context, in CreateInput) (UserResponse, error) {
+	if in.Role != "admin" && in.DepartmentID == "" {
+		return UserResponse{}, httpkit.New(422, "DEPARTMENT_REQUIRED", "user accounts require department_id")
+	}
+	if _, err := s.q.GetUserByUsername(ctx, in.Username); err == nil {
+		return UserResponse{}, httpkit.ErrUserExists
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return UserResponse{}, err
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(in.Password), 10)
+	if err != nil {
+		return UserResponse{}, err
+	}
+	id := httpkit.NewULID()
+	err = s.q.CreateUser(ctx, dbgen.CreateUserParams{
+		ID:           id,
+		Username:     in.Username,
+		PasswordHash: string(hash),
+		Role:         dbgen.UsersRole(in.Role),
+		DepartmentID: sql.NullString{String: in.DepartmentID, Valid: in.DepartmentID != ""},
+	})
+	if err != nil {
+		return UserResponse{}, err
+	}
+	return s.GetByID(ctx, id)
+}
+
+func (s *Service) GetByID(ctx context.Context, id string) (UserResponse, error) {
+	u, err := s.q.GetUserByID(ctx, id)
+	if err != nil {
+		return UserResponse{}, httpkit.ErrUserNotFound
+	}
+	return toResponse(u), nil
+}
+
+func (s *Service) List(ctx context.Context, page, size int) (ListResult, error) {
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 || size > 200 {
+		size = 20
+	}
+	total, err := s.q.CountUsers(ctx)
+	if err != nil {
+		return ListResult{}, err
+	}
+	rows, err := s.q.ListUsers(ctx, dbgen.ListUsersParams{
+		Limit: int32(size), Offset: int32((page - 1) * size),
+	})
+	if err != nil {
+		return ListResult{}, err
+	}
+	items := make([]UserResponse, 0, len(rows))
+	for _, u := range rows {
+		items = append(items, toResponse(u))
+	}
+	return ListResult{Items: items, Page: page, Size: size, Total: total}, nil
+}
+
+func (s *Service) Lock(ctx context.Context, id string, locked bool) error {
+	if _, err := s.q.GetUserByID(ctx, id); err != nil {
+		return httpkit.ErrUserNotFound
+	}
+	if locked {
+		return s.q.LockUser(ctx, id)
+	}
+	return s.q.UnlockUser(ctx, id)
+}
+
+// ResetPassword is admin-initiated: sets a temp password, returns it for the
+// admin to hand to the user (LAN — no mail).
+func (s *Service) ResetPassword(ctx context.Context, id, newPassword string) error {
+	if len(newPassword) < 8 {
+		return httpkit.New(422, "PASSWORD_TOO_SHORT", "password must be at least 8 characters")
+	}
+	if _, err := s.q.GetUserByID(ctx, id); err != nil {
+		return httpkit.ErrUserNotFound
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), 10)
+	if err != nil {
+		return err
+	}
+	return s.q.UpdateUserPassword(ctx, dbgen.UpdateUserPasswordParams{
+		ID: id, PasswordHash: string(hash),
+	})
+}

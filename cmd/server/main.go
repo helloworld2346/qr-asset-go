@@ -1,23 +1,119 @@
 package main
 
 import (
+	"context"
+	"flag"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/helloworld2346/qr-asset-go/internal/account"
+	"github.com/helloworld2346/qr-asset-go/internal/auth"
+	"github.com/helloworld2346/qr-asset-go/internal/platform/config"
+	"github.com/helloworld2346/qr-asset-go/internal/platform/db"
+	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
+	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
+	"github.com/helloworld2346/qr-asset-go/internal/platform/logger"
 )
 
 func main() {
-	port := os.Getenv("APP_PORT")
-	if port == "" {
-		port = "8080"
+	seedAdmin := flag.Bool("seed-admin", false, "create initial admin user from SEED_ADMIN_PASSWORD")
+	flag.Parse()
+
+	cfg, err := config.Load()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "config:", err)
+		os.Exit(1)
+	}
+	log := logger.New(cfg.AppEnv)
+
+	pool, err := db.Connect(cfg.DBDSN)
+	if err != nil {
+		log.Error("db connect", "err", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+	q := dbgen.New(pool)
+
+	if *seedAdmin {
+		if err := seedAdminUser(q, cfg.SeedAdminPassword, log); err != nil {
+			log.Error("seed admin", "err", err)
+			os.Exit(1)
+		}
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+	issuer := httpkit.NewJWTIssuer(cfg.JWTSignerKey, cfg.AccessTTLMinutes, cfg.RefreshTTLHours)
+	authSvc := auth.NewService(q, issuer)
+	acctSvc := account.NewService(q)
+
+	r := chi.NewRouter()
+	r.Use(httpkit.RequestLogger(log))
+	r.Use(httpkit.Recover(log))
+
+	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte("ok"))
 	})
+	r.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if err := pool.PingContext(ctx); err != nil {
+			http.Error(w, "db unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		w.Write([]byte("ready"))
+	})
 
-	fmt.Printf("listening on :%s\n", port)
-	log.Fatal(http.ListenAndServe(":"+port, mux))
+	authHandler := auth.NewHandler(authSvc)
+	acctHandler := account.NewHandler(acctSvc)
+
+	r.Route("/api/v1", func(r chi.Router) {
+		authHandler.RegisterPublic(r)
+
+		r.Group(func(r chi.Router) {
+			r.Use(httpkit.AuthMiddleware(issuer, authSvc.IsTokenInvalidated))
+			authHandler.RegisterProtected(r)
+			acctHandler.RegisterUser(r)
+
+			r.Group(func(r chi.Router) {
+				r.Use(httpkit.RequireRole("admin"))
+				acctHandler.RegisterAdmin(r)
+			})
+		})
+	})
+
+	addr := ":" + cfg.AppPort
+	log.Info("listening", "addr", addr, "env", cfg.AppEnv)
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           r,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Error("server", "err", err)
+		os.Exit(1)
+	}
+}
+
+func seedAdminUser(q dbgen.Querier, password string, log *slog.Logger) error {
+	if len(password) < 8 {
+		return fmt.Errorf("SEED_ADMIN_PASSWORD must be at least 8 characters")
+	}
+	ctx := context.Background()
+	if _, err := q.GetUserByUsername(ctx, "admin"); err == nil {
+		log.Info("admin already exists, skipping")
+		return nil
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), 10)
+	if err != nil {
+		return err
+	}
+	return q.CreateUser(ctx, dbgen.CreateUserParams{
+		ID: httpkit.NewULID(), Username: "admin",
+		PasswordHash: string(hash), Role: dbgen.UsersRoleAdmin,
+	})
 }

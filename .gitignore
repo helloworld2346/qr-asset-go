@@ -6,3 +6,6 @@ uploads/
 web/dist/
 .DS_Store
 api/docs/
+build-errors.log
+build-errors.tmp
+tmp/
