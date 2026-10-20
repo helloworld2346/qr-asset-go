@@ -1,8 +1,0 @@
-.env
-*.exe
-qr-asset
-qr-asset.exe
-uploads/
-web/dist/
-.DS_Store
-api/docs/
