@@ -41,18 +41,3 @@ SELECT EXISTS(SELECT 1 FROM invalidated_tokens WHERE jti = ?);
 
 -- name: DeleteExpiredTokens :exec
 DELETE FROM invalidated_tokens WHERE expires_at < NOW();
-
--- name: CreateDepartment :exec
-INSERT INTO departments (id, name, code) VALUES (?, ?, ?);
-
--- name: GetDepartmentByID :one
-SELECT id, name, code, created_at, is_deleted
-FROM departments
-WHERE id = ? AND is_deleted = 0
-LIMIT 1;
-
--- name: ListDepartments :many
-SELECT id, name, code, created_at, is_deleted
-FROM departments
-WHERE is_deleted = 0
-ORDER BY name;

@@ -22,21 +22,6 @@ func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
 	return count, err
 }
 
-const createDepartment = `-- name: CreateDepartment :exec
-INSERT INTO departments (id, name, code) VALUES (?, ?, ?)
-`
-
-type CreateDepartmentParams struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Code string `json:"code"`
-}
-
-func (q *Queries) CreateDepartment(ctx context.Context, arg CreateDepartmentParams) error {
-	_, err := q.db.ExecContext(ctx, createDepartment, arg.ID, arg.Name, arg.Code)
-	return err
-}
-
 const createUser = `-- name: CreateUser :exec
 INSERT INTO users (id, username, password_hash, role, department_id)
 VALUES (?, ?, ?, ?, ?)
@@ -68,26 +53,6 @@ DELETE FROM invalidated_tokens WHERE expires_at < NOW()
 func (q *Queries) DeleteExpiredTokens(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, deleteExpiredTokens)
 	return err
-}
-
-const getDepartmentByID = `-- name: GetDepartmentByID :one
-SELECT id, name, code, created_at, is_deleted
-FROM departments
-WHERE id = ? AND is_deleted = 0
-LIMIT 1
-`
-
-func (q *Queries) GetDepartmentByID(ctx context.Context, id string) (Department, error) {
-	row := q.db.QueryRowContext(ctx, getDepartmentByID, id)
-	var i Department
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Code,
-		&i.CreatedAt,
-		&i.IsDeleted,
-	)
-	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
@@ -159,42 +124,6 @@ func (q *Queries) IsTokenInvalidated(ctx context.Context, jti string) (bool, err
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
-}
-
-const listDepartments = `-- name: ListDepartments :many
-SELECT id, name, code, created_at, is_deleted
-FROM departments
-WHERE is_deleted = 0
-ORDER BY name
-`
-
-func (q *Queries) ListDepartments(ctx context.Context) ([]Department, error) {
-	rows, err := q.db.QueryContext(ctx, listDepartments)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Department
-	for rows.Next() {
-		var i Department
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Code,
-			&i.CreatedAt,
-			&i.IsDeleted,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listUsers = `-- name: ListUsers :many
