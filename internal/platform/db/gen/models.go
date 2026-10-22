@@ -235,18 +235,18 @@ func (ns NullUsersRole) Value() (driver.Value, error) {
 }
 
 type Asset struct {
-	ID           string          `json:"id"`
-	Code         string          `json:"code"`
-	Name         string          `json:"name"`
-	CategoryID   string          `json:"category_id"`
-	DepartmentID string          `json:"department_id"`
-	LocationID   sql.NullString  `json:"location_id"`
-	Attributes   json.RawMessage `json:"attributes"`
-	Status       AssetsStatus    `json:"status"`
-	IsPrinted    bool            `json:"is_printed"`
-	CreatedBy    string          `json:"created_by"`
-	CreatedAt    time.Time       `json:"created_at"`
-	IsDeleted    bool            `json:"is_deleted"`
+	ID           string           `json:"id"`
+	Code         string           `json:"code"`
+	Name         string           `json:"name"`
+	CategoryID   string           `json:"category_id"`
+	DepartmentID string           `json:"department_id"`
+	LocationID   sql.NullString   `json:"location_id"`
+	Attributes   *json.RawMessage `json:"attributes"`
+	Status       AssetsStatus     `json:"status"`
+	IsPrinted    bool             `json:"is_printed"`
+	CreatedBy    string           `json:"created_by"`
+	CreatedAt    time.Time        `json:"created_at"`
+	IsDeleted    bool             `json:"is_deleted"`
 }
 
 type AssetStatusHistory struct {
@@ -275,20 +275,20 @@ type Attribute struct {
 	Code            string             `json:"code"`
 	Name            string             `json:"name"`
 	DataType        AttributesDataType `json:"data_type"`
-	Options         json.RawMessage    `json:"options"`
+	Options         *json.RawMessage   `json:"options"`
 	ValidationRegex sql.NullString     `json:"validation_regex"`
 	CreatedAt       time.Time          `json:"created_at"`
 	IsDeleted       bool               `json:"is_deleted"`
 }
 
 type AuditLog struct {
-	ID        string          `json:"id"`
-	ActorID   string          `json:"actor_id"`
-	Action    string          `json:"action"`
-	Entity    string          `json:"entity"`
-	EntityID  string          `json:"entity_id"`
-	Detail    json.RawMessage `json:"detail"`
-	CreatedAt time.Time       `json:"created_at"`
+	ID        string           `json:"id"`
+	ActorID   string           `json:"actor_id"`
+	Action    string           `json:"action"`
+	Entity    string           `json:"entity"`
+	EntityID  string           `json:"entity_id"`
+	Detail    *json.RawMessage `json:"detail"`
+	CreatedAt time.Time        `json:"created_at"`
 }
 
 type Category struct {

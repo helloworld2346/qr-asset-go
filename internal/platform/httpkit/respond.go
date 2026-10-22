@@ -2,6 +2,7 @@ package httpkit
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 )
 
@@ -28,6 +29,7 @@ func Error(w http.ResponseWriter, err error) {
 		}})
 		return
 	}
+	slog.Error("unhandled error", "err", err)
 	write(w, http.StatusInternalServerError, envelope{OK: false, Error: &apiError{
 		Code: "INTERNAL", Message: "internal server error",
 	}})

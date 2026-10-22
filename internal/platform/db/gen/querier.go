@@ -10,26 +10,48 @@ import (
 )
 
 type Querier interface {
+	CountAssetsInCategory(ctx context.Context, categoryID string) (int64, error)
 	CountAssetsInDepartment(ctx context.Context, departmentID string) (int64, error)
+	CountAttributes(ctx context.Context) (int64, error)
+	CountAttributesInCategory(ctx context.Context, categoryID string) (int64, error)
+	CountCategories(ctx context.Context) (int64, error)
+	CountCategoryAttributeUsage(ctx context.Context, attributeID string) (int64, error)
 	CountDepartments(ctx context.Context) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
 	CountUsersInDepartment(ctx context.Context, departmentID sql.NullString) (int64, error)
+	// ============ ATTRIBUTES (kho định nghĩa) ============
+	CreateAttribute(ctx context.Context, arg CreateAttributeParams) error
+	// ============ CATEGORIES ============
+	CreateCategory(ctx context.Context, arg CreateCategoryParams) error
 	CreateDepartment(ctx context.Context, arg CreateDepartmentParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) error
+	DeleteAttribute(ctx context.Context, id string) error
+	DeleteCategory(ctx context.Context, id string) error
 	DeleteDepartment(ctx context.Context, id string) error
 	DeleteExpiredTokens(ctx context.Context) error
+	GetAttributeByCode(ctx context.Context, code string) (Attribute, error)
+	GetAttributeByID(ctx context.Context, id string) (Attribute, error)
+	GetCategoryByCode(ctx context.Context, code string) (Category, error)
+	GetCategoryByID(ctx context.Context, id string) (Category, error)
 	GetDepartmentByCode(ctx context.Context, code string) (Department, error)
 	GetDepartmentByID(ctx context.Context, id string) (Department, error)
 	GetUserByID(ctx context.Context, id string) (User, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
 	InsertInvalidatedToken(ctx context.Context, arg InsertInvalidatedTokenParams) error
 	IsTokenInvalidated(ctx context.Context, jti string) (bool, error)
+	ListAttributes(ctx context.Context, arg ListAttributesParams) ([]Attribute, error)
+	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]Category, error)
+	ListCategoryAttributes(ctx context.Context, categoryID string) ([]ListCategoryAttributesRow, error)
 	ListDepartments(ctx context.Context, arg ListDepartmentsParams) ([]Department, error)
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
 	LockUser(ctx context.Context, id string) error
+	RemoveCategoryAttribute(ctx context.Context, arg RemoveCategoryAttributeParams) error
 	UnlockUser(ctx context.Context, id string) error
+	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) error
 	UpdateDepartment(ctx context.Context, arg UpdateDepartmentParams) error
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
+	// ============ CATEGORY_ATTRIBUTES (bộ thuộc tính của category) ============
+	UpsertCategoryAttribute(ctx context.Context, arg UpsertCategoryAttributeParams) error
 }
 
 var _ Querier = (*Queries)(nil)
