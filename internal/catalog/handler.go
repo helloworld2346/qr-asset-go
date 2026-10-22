@@ -16,7 +16,6 @@ type Handler struct {
 
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
-// RegisterAdmin — đặt trong nhóm RequireRole("admin").
 func (h *Handler) RegisterAdmin(r chi.Router) {
 	r.Get("/attributes", h.listAttributes)
 	r.Post("/attributes", h.createAttribute)
@@ -45,8 +44,6 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	}
 	return true
 }
-
-// ---------- attributes ----------
 
 func (h *Handler) listAttributes(w http.ResponseWriter, r *http.Request) {
 	page, size := queryPageSize(r)
@@ -78,8 +75,6 @@ func (h *Handler) deleteAttribute(w http.ResponseWriter, r *http.Request) {
 	}
 	httpkit.JSON(w, http.StatusOK, map[string]string{"message": "attribute deleted"})
 }
-
-// ---------- categories ----------
 
 func (h *Handler) listCategories(w http.ResponseWriter, r *http.Request) {
 	page, size := queryPageSize(r)
@@ -133,8 +128,6 @@ func (h *Handler) deleteCategory(w http.ResponseWriter, r *http.Request) {
 	}
 	httpkit.JSON(w, http.StatusOK, map[string]string{"message": "category deleted"})
 }
-
-// ---------- assign attributes ----------
 
 func (h *Handler) assignAttribute(w http.ResponseWriter, r *http.Request) {
 	var in AssignAttributeInput

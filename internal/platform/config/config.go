@@ -16,6 +16,7 @@ type Config struct {
 	AccessTTLMinutes  int    `env:"JWT_ACCESS_TTL_MINUTES" envDefault:"60"`
 	RefreshTTLHours   int    `env:"JWT_REFRESH_TTL_HOURS" envDefault:"100"`
 	UploadDir         string `env:"UPLOAD_DIR" envDefault:"./uploads"`
+	QRPayload         string `env:"QR_PAYLOAD" envDefault:"url"` // "url" or "text"
 	SeedAdminPassword string `env:"SEED_ADMIN_PASSWORD"`
 }
 

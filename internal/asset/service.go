@@ -406,6 +406,17 @@ func (s *Service) Get(ctx context.Context, c httpkit.Claims, id string) (AssetRe
 	return toResponse(a, s.catName(ctx, a.CategoryID)), nil
 }
 
+func (s *Service) GetByCode(ctx context.Context, c httpkit.Claims, code string) (AssetResponse, error) {
+	a, err := s.q.GetAssetByCode(ctx, code)
+	if err != nil {
+		return AssetResponse{}, ErrAssetNotFound
+	}
+	if d := scopeDept(c); d != "" && a.DepartmentID != d {
+		return AssetResponse{}, ErrAssetNotFound
+	}
+	return toResponse(a, s.catName(ctx, a.CategoryID)), nil
+}
+
 func (s *Service) Update(ctx context.Context, c httpkit.Claims, id string, in AssetUpdateInput) (AssetResponse, error) {
 	a, err := s.q.GetAssetByID(ctx, id)
 	if err != nil {

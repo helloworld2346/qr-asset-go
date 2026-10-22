@@ -121,8 +121,6 @@ func (s *Service) Lock(ctx context.Context, id string, locked bool) error {
 	return s.q.UnlockUser(ctx, id)
 }
 
-// ResetPassword is admin-initiated: sets a temp password, returns it for the
-// admin to hand to the user (LAN — no mail).
 func (s *Service) ResetPassword(ctx context.Context, id, newPassword string) error {
 	if len(newPassword) < 8 {
 		return httpkit.New(422, "PASSWORD_TOO_SHORT", "password must be at least 8 characters")

@@ -22,6 +22,8 @@ import (
 	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/logger"
+	"github.com/helloworld2346/qr-asset-go/internal/qr"
+	"github.com/helloworld2346/qr-asset-go/internal/scan"
 )
 
 func main() {
@@ -76,6 +78,10 @@ func main() {
 	deptHandler := department.NewHandler(department.NewService(q))
 	catHandler := catalog.NewHandler(catalog.NewService(q))
 	assetHandler := asset.NewHandler(asset.NewService(q))
+	scanHandler := scan.NewHandler(q)
+	qrHandler := qr.NewHandler(q, cfg.PublicBaseURL, cfg.QRPayload)
+
+	scanHandler.Register(r)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		authHandler.RegisterPublic(r)
@@ -85,6 +91,7 @@ func main() {
 			authHandler.RegisterProtected(r)
 			acctHandler.RegisterUser(r)
 			assetHandler.Register(r)
+			qrHandler.Register(r)
 
 			r.Group(func(r chi.Router) {
 				r.Use(httpkit.RequireRole("admin"))

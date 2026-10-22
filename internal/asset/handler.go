@@ -13,11 +13,10 @@ type Handler struct{ svc *Service }
 
 func NewHandler(s *Service) *Handler { return &Handler{svc: s} }
 
-// Register mounts asset routes — caller wraps the router with AuthMiddleware
-// already; delete stays admin-only via RequireRole outside.
 func (h *Handler) Register(r chi.Router) {
 	r.Post("/assets", h.create)
 	r.Get("/assets", h.list)
+	r.Get("/assets/lookup/{code}", h.getByCode)
 	r.Get("/assets/{id}", h.get)
 	r.Get("/assets/{id}/history", h.history)
 	r.Put("/assets/{id}", h.update)
@@ -87,6 +86,19 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, err := h.svc.Get(r.Context(), c, chi.URLParam(r, "id"))
+	if err != nil {
+		httpkit.Error(w, err)
+		return
+	}
+	httpkit.JSON(w, http.StatusOK, res)
+}
+
+func (h *Handler) getByCode(w http.ResponseWriter, r *http.Request) {
+	c, ok := claims(w, r)
+	if !ok {
+		return
+	}
+	res, err := h.svc.GetByCode(r.Context(), c, chi.URLParam(r, "code"))
 	if err != nil {
 		httpkit.Error(w, err)
 		return

@@ -16,7 +16,6 @@ type Handler struct {
 
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
-// RegisterAdmin — đặt trong nhóm RequireRole("admin").
 func (h *Handler) RegisterAdmin(r chi.Router) {
 	r.Get("/departments", h.list)
 	r.Post("/departments", h.create)
