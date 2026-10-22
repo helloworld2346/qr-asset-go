@@ -10,6 +10,7 @@ import (
 )
 
 type Querier interface {
+	CloseInventorySession(ctx context.Context, id string) error
 	CountAssets(ctx context.Context, arg CountAssetsParams) (int64, error)
 	CountAssetsInCategory(ctx context.Context, categoryID string) (int64, error)
 	CountAssetsInDepartment(ctx context.Context, departmentID string) (int64, error)
@@ -18,6 +19,8 @@ type Querier interface {
 	CountCategories(ctx context.Context) (int64, error)
 	CountCategoryAttributeUsage(ctx context.Context, attributeID string) (int64, error)
 	CountDepartments(ctx context.Context) (int64, error)
+	CountInventorySessions(ctx context.Context, arg CountInventorySessionsParams) (int64, error)
+	CountSessionScans(ctx context.Context, sessionID string) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
 	CountUsersInDepartment(ctx context.Context, departmentID sql.NullString) (int64, error)
 	// Assets: CRUD + list (department/category/status filter + search) + status change + history
@@ -27,6 +30,8 @@ type Querier interface {
 	// ============ CATEGORIES ============
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) error
 	CreateDepartment(ctx context.Context, arg CreateDepartmentParams) error
+	// Inventory sessions + scans
+	CreateInventorySession(ctx context.Context, arg CreateInventorySessionParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) error
 	DeleteAttribute(ctx context.Context, id string) error
 	DeleteCategory(ctx context.Context, id string) error
@@ -40,9 +45,11 @@ type Querier interface {
 	GetCategoryByID(ctx context.Context, id string) (Category, error)
 	GetDepartmentByCode(ctx context.Context, code string) (Department, error)
 	GetDepartmentByID(ctx context.Context, id string) (Department, error)
+	GetInventorySessionByID(ctx context.Context, id string) (InventorySession, error)
 	GetUserByID(ctx context.Context, id string) (User, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
 	InsertInvalidatedToken(ctx context.Context, arg InsertInvalidatedTokenParams) error
+	InsertInventoryScan(ctx context.Context, arg InsertInventoryScanParams) error
 	InsertStatusHistory(ctx context.Context, arg InsertStatusHistoryParams) error
 	IsTokenInvalidated(ctx context.Context, jti string) (bool, error)
 	ListAssetStatusHistory(ctx context.Context, assetID string) ([]AssetStatusHistory, error)
@@ -51,6 +58,10 @@ type Querier interface {
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]Category, error)
 	ListCategoryAttributes(ctx context.Context, categoryID string) ([]ListCategoryAttributesRow, error)
 	ListDepartments(ctx context.Context, arg ListDepartmentsParams) ([]Department, error)
+	ListExpectedAssets(ctx context.Context, arg ListExpectedAssetsParams) ([]ListExpectedAssetsRow, error)
+	ListInventorySessions(ctx context.Context, arg ListInventorySessionsParams) ([]InventorySession, error)
+	ListScannedAssetIDs(ctx context.Context, sessionID string) ([]string, error)
+	ListSessionScans(ctx context.Context, sessionID string) ([]ListSessionScansRow, error)
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
 	LockUser(ctx context.Context, id string) error
 	MarkAssetPrinted(ctx context.Context, id string) error
