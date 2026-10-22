@@ -17,11 +17,12 @@ type Config struct {
 	RefreshTTLHours   int    `env:"JWT_REFRESH_TTL_HOURS" envDefault:"100"`
 	UploadDir         string `env:"UPLOAD_DIR" envDefault:"./uploads"`
 	QRPayload         string `env:"QR_PAYLOAD" envDefault:"url"` // "url" or "text"
+	CORSOrigin        string `env:"CORS_ORIGIN" envDefault:"*"`
 	SeedAdminPassword string `env:"SEED_ADMIN_PASSWORD"`
 }
 
 func Load() (Config, error) {
-	_ = godotenv.Load() // optional .env for local dev; real env wins
+	_ = godotenv.Load()
 	var cfg Config
 	if err := env.Parse(&cfg); err != nil {
 		return cfg, fmt.Errorf("parse config: %w", err)

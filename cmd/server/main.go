@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/cors"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/helloworld2346/qr-asset-go/internal/account"
@@ -60,6 +61,13 @@ func main() {
 	r := chi.NewRouter()
 	r.Use(httpkit.RequestLogger(log))
 	r.Use(httpkit.Recover(log))
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   []string{cfg.CORSOrigin},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type"},
+		AllowCredentials: false,
+		MaxAge:           300,
+	}))
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte("ok"))
