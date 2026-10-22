@@ -13,6 +13,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/helloworld2346/qr-asset-go/internal/account"
+	"github.com/helloworld2346/qr-asset-go/internal/asset"
 	"github.com/helloworld2346/qr-asset-go/internal/auth"
 	"github.com/helloworld2346/qr-asset-go/internal/catalog"
 	"github.com/helloworld2346/qr-asset-go/internal/department"
@@ -74,6 +75,7 @@ func main() {
 	acctHandler := account.NewHandler(acctSvc)
 	deptHandler := department.NewHandler(department.NewService(q))
 	catHandler := catalog.NewHandler(catalog.NewService(q))
+	assetHandler := asset.NewHandler(asset.NewService(q))
 
 	r.Route("/api/v1", func(r chi.Router) {
 		authHandler.RegisterPublic(r)
@@ -82,6 +84,7 @@ func main() {
 			r.Use(httpkit.AuthMiddleware(issuer, authSvc.IsTokenInvalidated))
 			authHandler.RegisterProtected(r)
 			acctHandler.RegisterUser(r)
+			assetHandler.Register(r)
 
 			r.Group(func(r chi.Router) {
 				r.Use(httpkit.RequireRole("admin"))

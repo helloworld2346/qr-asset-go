@@ -10,6 +10,7 @@ import (
 )
 
 type Querier interface {
+	CountAssets(ctx context.Context, arg CountAssetsParams) (int64, error)
 	CountAssetsInCategory(ctx context.Context, categoryID string) (int64, error)
 	CountAssetsInDepartment(ctx context.Context, departmentID string) (int64, error)
 	CountAttributes(ctx context.Context) (int64, error)
@@ -19,6 +20,8 @@ type Querier interface {
 	CountDepartments(ctx context.Context) (int64, error)
 	CountUsers(ctx context.Context) (int64, error)
 	CountUsersInDepartment(ctx context.Context, departmentID sql.NullString) (int64, error)
+	// Assets: CRUD + list (department/category/status filter + search) + status change + history
+	CreateAsset(ctx context.Context, arg CreateAssetParams) error
 	// ============ ATTRIBUTES (kho định nghĩa) ============
 	CreateAttribute(ctx context.Context, arg CreateAttributeParams) error
 	// ============ CATEGORIES ============
@@ -29,6 +32,8 @@ type Querier interface {
 	DeleteCategory(ctx context.Context, id string) error
 	DeleteDepartment(ctx context.Context, id string) error
 	DeleteExpiredTokens(ctx context.Context) error
+	GetAssetByCode(ctx context.Context, code string) (Asset, error)
+	GetAssetByID(ctx context.Context, id string) (Asset, error)
 	GetAttributeByCode(ctx context.Context, code string) (Attribute, error)
 	GetAttributeByID(ctx context.Context, id string) (Attribute, error)
 	GetCategoryByCode(ctx context.Context, code string) (Category, error)
@@ -38,15 +43,22 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id string) (User, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
 	InsertInvalidatedToken(ctx context.Context, arg InsertInvalidatedTokenParams) error
+	InsertStatusHistory(ctx context.Context, arg InsertStatusHistoryParams) error
 	IsTokenInvalidated(ctx context.Context, jti string) (bool, error)
+	ListAssetStatusHistory(ctx context.Context, assetID string) ([]AssetStatusHistory, error)
+	ListAssets(ctx context.Context, arg ListAssetsParams) ([]Asset, error)
 	ListAttributes(ctx context.Context, arg ListAttributesParams) ([]Attribute, error)
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]Category, error)
 	ListCategoryAttributes(ctx context.Context, categoryID string) ([]ListCategoryAttributesRow, error)
 	ListDepartments(ctx context.Context, arg ListDepartmentsParams) ([]Department, error)
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
 	LockUser(ctx context.Context, id string) error
+	MarkAssetPrinted(ctx context.Context, id string) error
 	RemoveCategoryAttribute(ctx context.Context, arg RemoveCategoryAttributeParams) error
+	SoftDeleteAsset(ctx context.Context, id string) error
 	UnlockUser(ctx context.Context, id string) error
+	UpdateAsset(ctx context.Context, arg UpdateAssetParams) error
+	UpdateAssetStatus(ctx context.Context, arg UpdateAssetStatusParams) error
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) error
 	UpdateDepartment(ctx context.Context, arg UpdateDepartmentParams) error
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
