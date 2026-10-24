@@ -26,6 +26,7 @@ import (
 	"github.com/helloworld2346/qr-asset-go/internal/platform/logger"
 	"github.com/helloworld2346/qr-asset-go/internal/qr"
 	"github.com/helloworld2346/qr-asset-go/internal/scan"
+	"github.com/helloworld2346/qr-asset-go/internal/stats"
 )
 
 func main() {
@@ -61,6 +62,7 @@ func main() {
 	r := chi.NewRouter()
 	r.Use(httpkit.RequestLogger(log))
 	r.Use(httpkit.Recover(log))
+	// Dev: cho phép frontend Vite gọi API. Production đặt CORS_ORIGIN tới domain web.
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{cfg.CORSOrigin},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
@@ -90,6 +92,7 @@ func main() {
 	scanHandler := scan.NewHandler(q)
 	qrHandler := qr.NewHandler(q, cfg.PublicBaseURL, cfg.QRPayload)
 	invHandler := inventory.NewHandler(inventory.NewService(q))
+	statsHandler := stats.NewHandler(stats.NewService(q))
 
 	scanHandler.Register(r) // public: GET /scan/{code}
 
@@ -103,6 +106,7 @@ func main() {
 			assetHandler.Register(r)
 			qrHandler.Register(r)
 			invHandler.Register(r)
+			statsHandler.Register(r)
 
 			r.Group(func(r chi.Router) {
 				r.Use(httpkit.RequireRole("admin"))

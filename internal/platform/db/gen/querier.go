@@ -67,6 +67,13 @@ type Querier interface {
 	MarkAssetPrinted(ctx context.Context, id string) error
 	RemoveCategoryAttribute(ctx context.Context, arg RemoveCategoryAttributeParams) error
 	SoftDeleteAsset(ctx context.Context, id string) error
+	StatsByDepartment(ctx context.Context) ([]StatsByDepartmentRow, error)
+	StatsByStatus(ctx context.Context, arg StatsByStatusParams) ([]StatsByStatusRow, error)
+	// Dashboard stats (department scope: '' = all departments)
+	StatsCountAssets(ctx context.Context, arg StatsCountAssetsParams) (int64, error)
+	StatsCountPrinted(ctx context.Context, arg StatsCountPrintedParams) (int64, error)
+	StatsScansLast7Days(ctx context.Context, arg StatsScansLast7DaysParams) ([]StatsScansLast7DaysRow, error)
+	StatsScansToday(ctx context.Context, arg StatsScansTodayParams) (int64, error)
 	UnlockUser(ctx context.Context, id string) error
 	UpdateAsset(ctx context.Context, arg UpdateAssetParams) error
 	UpdateAssetStatus(ctx context.Context, arg UpdateAssetStatusParams) error

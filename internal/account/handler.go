@@ -16,16 +16,19 @@ type Handler struct {
 
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
+// RegisterUser routes cho mọi user đã đăng nhập.
 func (h *Handler) RegisterUser(r chi.Router) {
 	r.Get("/accounts/me", h.me)
 }
 
+// RegisterAdmin routes yêu cầu RequireRole("admin").
 func (h *Handler) RegisterAdmin(r chi.Router) {
 	r.Get("/accounts", h.list)
 	r.Get("/accounts/{id}", h.getByID)
 	r.Post("/accounts", h.create)
-	r.Delete("/accounts/{id}", h.lock)
-	r.Put("/accounts/{id}/reset-password", h.resetPassword)
+	r.Post("/accounts/{id}/lock", h.lock)
+	r.Post("/accounts/{id}/unlock", h.unlock)
+	r.Post("/accounts/{id}/reset-password", h.resetPassword)
 }
 
 func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
@@ -82,6 +85,14 @@ func (h *Handler) lock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpkit.JSON(w, http.StatusOK, map[string]string{"message": "account locked"})
+}
+
+func (h *Handler) unlock(w http.ResponseWriter, r *http.Request) {
+	if err := h.svc.Lock(r.Context(), chi.URLParam(r, "id"), false); err != nil {
+		httpkit.Error(w, err)
+		return
+	}
+	httpkit.JSON(w, http.StatusOK, map[string]string{"message": "account unlocked"})
 }
 
 func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
