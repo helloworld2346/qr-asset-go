@@ -55,12 +55,10 @@ func main() {
 	auditRec := audit.NewRecorder(q, log)
 	auditRec.Start(auditCtx)
 
-	if *seedAdmin {
-		if err := seedAdminUser(q, cfg.SeedAdminPassword, log); err != nil {
-			log.Error("seed admin", "err", err)
-			os.Exit(1)
-		}
+	if err := seedAdminUser(q, cfg.SeedAdminPassword, log); err != nil {
+		log.Warn("seed admin skipped", "err", err)
 	}
+	_ = seedAdmin
 
 	issuer := httpkit.NewJWTIssuer(cfg.JWTSignerKey, cfg.AccessTTLMinutes, cfg.RefreshTTLHours)
 	authSvc := auth.NewService(q, issuer, auditRec)
@@ -141,23 +139,27 @@ func main() {
 }
 
 func seedAdminUser(q dbgen.Querier, password string, log *slog.Logger) error {
-	if len(password) < 8 {
-		return fmt.Errorf("SEED_ADMIN_PASSWORD must be at least 8 characters")
-	}
 	ctx := context.Background()
 	if _, err := q.GetUserByUsername(ctx, "admin"); err == nil {
 		log.Info("admin already exists, skipping")
 		return nil
 	}
+	if len(password) < 8 {
+		return fmt.Errorf("SEED_ADMIN_PASSWORD must be at least 8 characters")
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), 10)
 	if err != nil {
 		return err
 	}
-	return q.CreateUser(ctx, dbgen.CreateUserParams{
+	if err := q.CreateUser(ctx, dbgen.CreateUserParams{
 		ID:           httpkit.NewULID(),
 		Username:     "admin",
 		FullName:     "Administrator",
 		PasswordHash: string(hash),
 		Role:         dbgen.UsersRoleAdmin,
-	})
+	}); err != nil {
+		return err
+	}
+	log.Info("admin user created")
+	return nil
 }

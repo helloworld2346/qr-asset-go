@@ -22,7 +22,7 @@ type Config struct {
 }
 
 func Load() (Config, error) {
-	_ = godotenv.Load()
+	_ = godotenv.Overload()
 	var cfg Config
 	if err := env.Parse(&cfg); err != nil {
 		return cfg, fmt.Errorf("parse config: %w", err)
