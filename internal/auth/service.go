@@ -10,16 +10,18 @@ import (
 
 	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
+	"github.com/helloworld2346/qr-asset-go/internal/audit"
 )
 
-type Service struct {
-	q      dbgen.Querier
-	issuer *httpkit.JWTIssuer
-}
-
-func NewService(q dbgen.Querier, issuer *httpkit.JWTIssuer) *Service {
-	return &Service{q: q, issuer: issuer}
-}
+type Service struct {  
+	q      dbgen.Querier  
+	issuer *httpkit.JWTIssuer  
+	rec    *audit.Recorder  
+}  
+  
+func NewService(q dbgen.Querier, issuer *httpkit.JWTIssuer, rec *audit.Recorder) *Service {  
+	return &Service{q: q, issuer: issuer, rec: rec}  
+}  
 
 type LoginInput struct {
 	Username string `json:"username" validate:"required"`
@@ -43,18 +45,32 @@ type ChangePasswordInput struct {
 	NewPassword string `json:"new_password" validate:"required,min=8"`
 }
 
-func (s *Service) Login(ctx context.Context, in LoginInput) (httpkit.TokenPair, error) {
-	user, err := s.q.GetUserByUsername(ctx, in.Username)
-	if err != nil {
-		return httpkit.TokenPair{}, httpkit.ErrInvalidCredentials
-	}
-	if user.IsLocked {
-		return httpkit.TokenPair{}, httpkit.ErrAccountLocked
-	}
-	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(in.Password)) != nil {
-		return httpkit.TokenPair{}, httpkit.ErrInvalidCredentials
-	}
-	return s.issuer.Issue(user.ID, string(user.Role), nullStr(user.DepartmentID))
+func (s *Service) recordLoginFail(username, reason string) {  
+	if s.rec == nil {  
+		return  
+	}  
+	s.rec.Record(audit.Entry{  
+		ActorID: "", Action: "auth.login_failed",  
+		Entity: "auth", EntityID: username,  
+		Detail: map[string]any{"username": username, "reason": reason},  
+	})  
+}
+
+func (s *Service) Login(ctx context.Context, in LoginInput) (httpkit.TokenPair, error) {  
+	user, err := s.q.GetUserByUsername(ctx, in.Username)  
+	if err != nil {  
+		s.recordLoginFail(in.Username, "user_not_found")  
+		return httpkit.TokenPair{}, httpkit.ErrInvalidCredentials  
+	}  
+	if user.IsLocked {  
+		s.recordLoginFail(in.Username, "account_locked")  
+		return httpkit.TokenPair{}, httpkit.ErrAccountLocked  
+	}  
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(in.Password)) != nil {  
+		s.recordLoginFail(in.Username, "wrong_password")  
+		return httpkit.TokenPair{}, httpkit.ErrInvalidCredentials  
+	}  
+	return s.issuer.Issue(user.ID, string(user.Role), nullStr(user.DepartmentID))  
 }
 
 func (s *Service) Refresh(ctx context.Context, in RefreshInput) (httpkit.TokenPair, error) {
