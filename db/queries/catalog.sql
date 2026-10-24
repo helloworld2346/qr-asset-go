@@ -16,15 +16,18 @@ FROM attributes
 WHERE code = ? AND is_deleted = 0
 LIMIT 1;
 
--- name: ListAttributes :many
-SELECT id, code, name, data_type, options, validation_regex, created_at, is_deleted
-FROM attributes
-WHERE is_deleted = 0
-ORDER BY code
-LIMIT ? OFFSET ?;
+-- name: ListAttributes :many  
+SELECT id, code, name, data_type, options, validation_regex, created_at, is_deleted  
+FROM attributes  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?)  
+ORDER BY code  
+LIMIT ? OFFSET ?;  
 
--- name: CountAttributes :one
-SELECT COUNT(*) FROM attributes WHERE is_deleted = 0;
+-- name: CountAttributes :one  
+SELECT COUNT(*) FROM attributes  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?);  
 
 -- name: DeleteAttribute :exec
 UPDATE attributes SET is_deleted = 1 WHERE id = ?;
@@ -49,15 +52,19 @@ FROM categories
 WHERE code = ? AND is_deleted = 0
 LIMIT 1;
 
--- name: ListCategories :many
-SELECT id, name, code, created_at, is_deleted
-FROM categories
-WHERE is_deleted = 0
-ORDER BY name
-LIMIT ? OFFSET ?;
+-- name: ListCategories :many  
+SELECT c.id, c.name, c.code, c.created_at, c.is_deleted,  
+       (SELECT COUNT(*) FROM category_attributes ca WHERE ca.category_id = c.id) AS attribute_count  
+FROM categories c  
+WHERE c.is_deleted = 0  
+  AND (? = '' OR c.name LIKE ? OR c.code LIKE ?)  
+ORDER BY c.name  
+LIMIT ? OFFSET ?;  
 
--- name: CountCategories :one
-SELECT COUNT(*) FROM categories WHERE is_deleted = 0;
+-- name: CountCategories :one  
+SELECT COUNT(*) FROM categories  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?);
 
 -- name: UpdateCategory :exec
 UPDATE categories SET name = ?, code = ? WHERE id = ?;

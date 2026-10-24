@@ -45,15 +45,16 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-func (h *Handler) listAttributes(w http.ResponseWriter, r *http.Request) {
-	page, size := queryPageSize(r)
-	res, err := h.svc.ListAttributes(r.Context(), page, size)
-	if err != nil {
-		httpkit.Error(w, err)
-		return
-	}
-	httpkit.JSON(w, http.StatusOK, res)
-}
+func (h *Handler) listAttributes(w http.ResponseWriter, r *http.Request) {  
+	page, size := queryPageSize(r)  
+	q := r.URL.Query().Get("q")  
+	res, err := h.svc.ListAttributes(r.Context(), page, size, q)  
+	if err != nil {  
+		httpkit.Error(w, err)  
+		return  
+	}  
+	httpkit.JSON(w, http.StatusOK, res)  
+}  
 
 func (h *Handler) createAttribute(w http.ResponseWriter, r *http.Request) {
 	var in AttributeInput
@@ -76,14 +77,15 @@ func (h *Handler) deleteAttribute(w http.ResponseWriter, r *http.Request) {
 	httpkit.JSON(w, http.StatusOK, map[string]string{"message": "attribute deleted"})
 }
 
-func (h *Handler) listCategories(w http.ResponseWriter, r *http.Request) {
-	page, size := queryPageSize(r)
-	res, err := h.svc.ListCategories(r.Context(), page, size)
-	if err != nil {
-		httpkit.Error(w, err)
-		return
-	}
-	httpkit.JSON(w, http.StatusOK, res)
+func (h *Handler) listCategories(w http.ResponseWriter, r *http.Request) {  
+	page, size := queryPageSize(r)  
+	q := r.URL.Query().Get("q")  
+	res, err := h.svc.ListCategories(r.Context(), page, size, q)  
+	if err != nil {  
+		httpkit.Error(w, err)  
+		return  
+	}  
+	httpkit.JSON(w, http.StatusOK, res)  
 }
 
 func (h *Handler) createCategory(w http.ResponseWriter, r *http.Request) {

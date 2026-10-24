@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"time"
 )
 
 const countAssetsInCategory = `-- name: CountAssetsInCategory :one
@@ -23,11 +24,19 @@ func (q *Queries) CountAssetsInCategory(ctx context.Context, categoryID string) 
 }
 
 const countAttributes = `-- name: CountAttributes :one
-SELECT COUNT(*) FROM attributes WHERE is_deleted = 0
+SELECT COUNT(*) FROM attributes  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?)
 `
 
-func (q *Queries) CountAttributes(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countAttributes)
+type CountAttributesParams struct {
+	Column1 interface{} `json:"column_1"`
+	Name    string      `json:"name"`
+	Code    string      `json:"code"`
+}
+
+func (q *Queries) CountAttributes(ctx context.Context, arg CountAttributesParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countAttributes, arg.Column1, arg.Name, arg.Code)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -45,11 +54,19 @@ func (q *Queries) CountAttributesInCategory(ctx context.Context, categoryID stri
 }
 
 const countCategories = `-- name: CountCategories :one
-SELECT COUNT(*) FROM categories WHERE is_deleted = 0
+SELECT COUNT(*) FROM categories  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?)
 `
 
-func (q *Queries) CountCategories(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countCategories)
+type CountCategoriesParams struct {
+	Column1 interface{} `json:"column_1"`
+	Name    string      `json:"name"`
+	Code    string      `json:"code"`
+}
+
+func (q *Queries) CountCategories(ctx context.Context, arg CountCategoriesParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countCategories, arg.Column1, arg.Name, arg.Code)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -216,20 +233,30 @@ func (q *Queries) GetCategoryByID(ctx context.Context, id string) (Category, err
 }
 
 const listAttributes = `-- name: ListAttributes :many
-SELECT id, code, name, data_type, options, validation_regex, created_at, is_deleted
-FROM attributes
-WHERE is_deleted = 0
-ORDER BY code
+SELECT id, code, name, data_type, options, validation_regex, created_at, is_deleted  
+FROM attributes  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?)  
+ORDER BY code  
 LIMIT ? OFFSET ?
 `
 
 type ListAttributesParams struct {
-	Limit  int32 `json:"limit"`
-	Offset int32 `json:"offset"`
+	Column1 interface{} `json:"column_1"`
+	Name    string      `json:"name"`
+	Code    string      `json:"code"`
+	Limit   int32       `json:"limit"`
+	Offset  int32       `json:"offset"`
 }
 
 func (q *Queries) ListAttributes(ctx context.Context, arg ListAttributesParams) ([]Attribute, error) {
-	rows, err := q.db.QueryContext(ctx, listAttributes, arg.Limit, arg.Offset)
+	rows, err := q.db.QueryContext(ctx, listAttributes,
+		arg.Column1,
+		arg.Name,
+		arg.Code,
+		arg.Limit,
+		arg.Offset,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -261,33 +288,54 @@ func (q *Queries) ListAttributes(ctx context.Context, arg ListAttributesParams) 
 }
 
 const listCategories = `-- name: ListCategories :many
-SELECT id, name, code, created_at, is_deleted
-FROM categories
-WHERE is_deleted = 0
-ORDER BY name
+SELECT c.id, c.name, c.code, c.created_at, c.is_deleted,  
+       (SELECT COUNT(*) FROM category_attributes ca WHERE ca.category_id = c.id) AS attribute_count  
+FROM categories c  
+WHERE c.is_deleted = 0  
+  AND (? = '' OR c.name LIKE ? OR c.code LIKE ?)  
+ORDER BY c.name  
 LIMIT ? OFFSET ?
 `
 
 type ListCategoriesParams struct {
-	Limit  int32 `json:"limit"`
-	Offset int32 `json:"offset"`
+	Column1 interface{} `json:"column_1"`
+	Name    string      `json:"name"`
+	Code    string      `json:"code"`
+	Limit   int32       `json:"limit"`
+	Offset  int32       `json:"offset"`
 }
 
-func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) ([]Category, error) {
-	rows, err := q.db.QueryContext(ctx, listCategories, arg.Limit, arg.Offset)
+type ListCategoriesRow struct {
+	ID             string    `json:"id"`
+	Name           string    `json:"name"`
+	Code           string    `json:"code"`
+	CreatedAt      time.Time `json:"created_at"`
+	IsDeleted      bool      `json:"is_deleted"`
+	AttributeCount int64     `json:"attribute_count"`
+}
+
+func (q *Queries) ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listCategories,
+		arg.Column1,
+		arg.Name,
+		arg.Code,
+		arg.Limit,
+		arg.Offset,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Category
+	var items []ListCategoriesRow
 	for rows.Next() {
-		var i Category
+		var i ListCategoriesRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
 			&i.Code,
 			&i.CreatedAt,
 			&i.IsDeleted,
+			&i.AttributeCount,
 		); err != nil {
 			return nil, err
 		}

@@ -13,15 +13,18 @@ FROM departments
 WHERE code = ? AND is_deleted = 0
 LIMIT 1;
 
--- name: ListDepartments :many
-SELECT id, name, code, created_at, is_deleted
-FROM departments
-WHERE is_deleted = 0
-ORDER BY name
-LIMIT ? OFFSET ?;
-
--- name: CountDepartments :one
-SELECT COUNT(*) FROM departments WHERE is_deleted = 0;
+-- name: ListDepartments :many  
+SELECT id, name, code, created_at, is_deleted  
+FROM departments  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?)  
+ORDER BY name  
+LIMIT ? OFFSET ?;  
+  
+-- name: CountDepartments :one  
+SELECT COUNT(*) FROM departments  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?);
 
 -- name: UpdateDepartment :exec
 UPDATE departments SET name = ?, code = ? WHERE id = ?;

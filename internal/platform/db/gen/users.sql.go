@@ -12,11 +12,18 @@ import (
 )
 
 const countUsers = `-- name: CountUsers :one
-SELECT COUNT(*) FROM users WHERE is_deleted = 0
+SELECT COUNT(*) FROM users  
+WHERE is_deleted = 0  
+  AND (? = '' OR username LIKE ?)
 `
 
-func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countUsers)
+type CountUsersParams struct {
+	Column1  interface{} `json:"column_1"`
+	Username string      `json:"username"`
+}
+
+func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countUsers, arg.Column1, arg.Username)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -127,20 +134,28 @@ func (q *Queries) IsTokenInvalidated(ctx context.Context, jti string) (bool, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, username, password_hash, role, department_id, is_locked, created_at, is_deleted
-FROM users
-WHERE is_deleted = 0
-ORDER BY created_at DESC
+SELECT id, username, password_hash, role, department_id, is_locked, created_at, is_deleted  
+FROM users  
+WHERE is_deleted = 0  
+  AND (? = '' OR username LIKE ?)  
+ORDER BY created_at DESC  
 LIMIT ? OFFSET ?
 `
 
 type ListUsersParams struct {
-	Limit  int32 `json:"limit"`
-	Offset int32 `json:"offset"`
+	Column1  interface{} `json:"column_1"`
+	Username string      `json:"username"`
+	Limit    int32       `json:"limit"`
+	Offset   int32       `json:"offset"`
 }
 
 func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error) {
-	rows, err := q.db.QueryContext(ctx, listUsers, arg.Limit, arg.Offset)
+	rows, err := q.db.QueryContext(ctx, listUsers,
+		arg.Column1,
+		arg.Username,
+		arg.Limit,
+		arg.Offset,
+	)
 	if err != nil {
 		return nil, err
 	}

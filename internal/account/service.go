@@ -87,28 +87,35 @@ func (s *Service) GetByID(ctx context.Context, id string) (UserResponse, error) 
 	return toResponse(u), nil
 }
 
-func (s *Service) List(ctx context.Context, page, size int) (ListResult, error) {
-	if page < 1 {
-		page = 1
-	}
-	if size < 1 || size > 200 {
-		size = 20
-	}
-	total, err := s.q.CountUsers(ctx)
-	if err != nil {
-		return ListResult{}, err
-	}
-	rows, err := s.q.ListUsers(ctx, dbgen.ListUsersParams{
-		Limit: int32(size), Offset: int32((page - 1) * size),
-	})
-	if err != nil {
-		return ListResult{}, err
-	}
-	items := make([]UserResponse, 0, len(rows))
-	for _, u := range rows {
-		items = append(items, toResponse(u))
-	}
-	return ListResult{Items: items, Page: page, Size: size, Total: total}, nil
+func (s *Service) List(ctx context.Context, page, size int, q string) (ListResult, error) {  
+	if page < 1 {  
+		page = 1  
+	}  
+	if size < 1 || size > 200 {  
+		size = 20  
+	}  
+	like := ""  
+	if q != "" {  
+		like = "%" + q + "%"  
+	}  
+	total, err := s.q.CountUsers(ctx, dbgen.CountUsersParams{  
+		Column1: q, Username: like,  
+	})  
+	if err != nil {  
+		return ListResult{}, err  
+	}  
+	rows, err := s.q.ListUsers(ctx, dbgen.ListUsersParams{  
+		Column1: q, Username: like,  
+		Limit: int32(size), Offset: int32((page - 1) * size),  
+	})  
+	if err != nil {  
+		return ListResult{}, err  
+	}  
+	items := make([]UserResponse, 0, len(rows))  
+	for _, u := range rows {  
+		items = append(items, toResponse(u))  
+	}  
+	return ListResult{Items: items, Page: page, Size: size, Total: total}, nil  
 }
 
 func (s *Service) Lock(ctx context.Context, id string, locked bool) error {

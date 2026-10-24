@@ -14,15 +14,18 @@ FROM users
 WHERE id = ? AND is_deleted = 0
 LIMIT 1;
 
--- name: ListUsers :many
-SELECT id, username, password_hash, role, department_id, is_locked, created_at, is_deleted
-FROM users
-WHERE is_deleted = 0
-ORDER BY created_at DESC
-LIMIT ? OFFSET ?;
-
--- name: CountUsers :one
-SELECT COUNT(*) FROM users WHERE is_deleted = 0;
+-- name: ListUsers :many  
+SELECT id, username, password_hash, role, department_id, is_locked, created_at, is_deleted  
+FROM users  
+WHERE is_deleted = 0  
+  AND (? = '' OR username LIKE ?)  
+ORDER BY created_at DESC  
+LIMIT ? OFFSET ?;  
+  
+-- name: CountUsers :one  
+SELECT COUNT(*) FROM users  
+WHERE is_deleted = 0  
+  AND (? = '' OR username LIKE ?);
 
 -- name: LockUser :exec
 UPDATE users SET is_locked = 1 WHERE id = ?;

@@ -22,11 +22,19 @@ func (q *Queries) CountAssetsInDepartment(ctx context.Context, departmentID stri
 }
 
 const countDepartments = `-- name: CountDepartments :one
-SELECT COUNT(*) FROM departments WHERE is_deleted = 0
+SELECT COUNT(*) FROM departments  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?)
 `
 
-func (q *Queries) CountDepartments(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countDepartments)
+type CountDepartmentsParams struct {
+	Column1 interface{} `json:"column_1"`
+	Name    string      `json:"name"`
+	Code    string      `json:"code"`
+}
+
+func (q *Queries) CountDepartments(ctx context.Context, arg CountDepartmentsParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countDepartments, arg.Column1, arg.Name, arg.Code)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -108,20 +116,30 @@ func (q *Queries) GetDepartmentByID(ctx context.Context, id string) (Department,
 }
 
 const listDepartments = `-- name: ListDepartments :many
-SELECT id, name, code, created_at, is_deleted
-FROM departments
-WHERE is_deleted = 0
-ORDER BY name
+SELECT id, name, code, created_at, is_deleted  
+FROM departments  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?)  
+ORDER BY name  
 LIMIT ? OFFSET ?
 `
 
 type ListDepartmentsParams struct {
-	Limit  int32 `json:"limit"`
-	Offset int32 `json:"offset"`
+	Column1 interface{} `json:"column_1"`
+	Name    string      `json:"name"`
+	Code    string      `json:"code"`
+	Limit   int32       `json:"limit"`
+	Offset  int32       `json:"offset"`
 }
 
 func (q *Queries) ListDepartments(ctx context.Context, arg ListDepartmentsParams) ([]Department, error) {
-	rows, err := q.db.QueryContext(ctx, listDepartments, arg.Limit, arg.Offset)
+	rows, err := q.db.QueryContext(ctx, listDepartments,
+		arg.Column1,
+		arg.Name,
+		arg.Code,
+		arg.Limit,
+		arg.Offset,
+	)
 	if err != nil {
 		return nil, err
 	}

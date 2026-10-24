@@ -48,7 +48,8 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	size, _ := strconv.Atoi(r.URL.Query().Get("size"))
-	res, err := h.svc.List(r.Context(), page, size)
+	q := r.URL.Query().Get("q")
+	res, err := h.svc.List(r.Context(), page, size, q)
 	if err != nil {
 		httpkit.Error(w, err)
 		return

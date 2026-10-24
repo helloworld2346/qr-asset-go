@@ -110,23 +110,27 @@ func (s *Service) CreateAttribute(ctx context.Context, in AttributeInput) (Attri
 	return attrToResponse(a), nil
 }
 
-func (s *Service) ListAttributes(ctx context.Context, page, size int) (ListResult[AttributeResponse], error) {
-	page, size = normalizePage(page, size)
-	total, err := s.q.CountAttributes(ctx)
-	if err != nil {
-		return ListResult[AttributeResponse]{}, err
-	}
-	rows, err := s.q.ListAttributes(ctx, dbgen.ListAttributesParams{
-		Limit: int32(size), Offset: int32((page - 1) * size),
-	})
-	if err != nil {
-		return ListResult[AttributeResponse]{}, err
-	}
-	items := make([]AttributeResponse, 0, len(rows))
-	for _, a := range rows {
-		items = append(items, attrToResponse(a))
-	}
-	return ListResult[AttributeResponse]{Items: items, Page: page, Size: size, Total: total}, nil
+func (s *Service) ListAttributes(ctx context.Context, page, size int, q string) (ListResult[AttributeResponse], error) {  
+	page, size = normalizePage(page, size)  
+	like := likePattern(q)  
+	total, err := s.q.CountAttributes(ctx, dbgen.CountAttributesParams{  
+		Column1: q, Name: like, Code: like,  
+	})  
+	if err != nil {  
+		return ListResult[AttributeResponse]{}, err  
+	}  
+	rows, err := s.q.ListAttributes(ctx, dbgen.ListAttributesParams{  
+		Column1: q, Name: like, Code: like,  
+		Limit: int32(size), Offset: int32((page - 1) * size),  
+	})  
+	if err != nil {  
+		return ListResult[AttributeResponse]{}, err  
+	}  
+	items := make([]AttributeResponse, 0, len(rows))  
+	for _, a := range rows {  
+		items = append(items, attrToResponse(a))  
+	}  
+	return ListResult[AttributeResponse]{Items: items, Page: page, Size: size, Total: total}, nil  
 }
 
 func (s *Service) DeleteAttribute(ctx context.Context, id string) error {
@@ -146,11 +150,12 @@ type CategoryInput struct {
 	Code string `json:"code" validate:"required"`
 }
 
-type CategoryResponse struct {
-	ID         string                  `json:"id"`
-	Name       string                  `json:"name"`
-	Code       string                  `json:"code"`
-	Attributes []CategoryAttributeView `json:"attributes,omitempty"`
+type CategoryResponse struct {  
+	ID             string                  `json:"id"`  
+	Name           string                  `json:"name"`  
+	Code           string                  `json:"code"`  
+	AttributeCount int64                   `json:"attribute_count"`  
+	Attributes     []CategoryAttributeView `json:"attributes,omitempty"`  
 }
 
 type CategoryAttributeView struct {
@@ -164,8 +169,8 @@ type CategoryAttributeView struct {
 	SortOrder     int32           `json:"sort_order"`
 }
 
-func catToResponse(c dbgen.Category, attrs []CategoryAttributeView) CategoryResponse {
-	return CategoryResponse{ID: c.ID, Name: c.Name, Code: c.Code, Attributes: attrs}
+func catToResponse(c dbgen.Category, count int64, attrs []CategoryAttributeView) CategoryResponse {  
+	return CategoryResponse{ID: c.ID, Name: c.Name, Code: c.Code, AttributeCount: count, Attributes: attrs}  
 }
 
 func (s *Service) CreateCategory(ctx context.Context, in CategoryInput) (CategoryResponse, error) {
@@ -192,26 +197,32 @@ func (s *Service) GetCategoryDetail(ctx context.Context, id string) (CategoryRes
 	if err != nil {
 		return CategoryResponse{}, err
 	}
-	return catToResponse(c, attrs), nil
+	return catToResponse(c, int64(len(attrs)), attrs), nil
 }
 
-func (s *Service) ListCategories(ctx context.Context, page, size int) (ListResult[CategoryResponse], error) {
-	page, size = normalizePage(page, size)
-	total, err := s.q.CountCategories(ctx)
-	if err != nil {
-		return ListResult[CategoryResponse]{}, err
-	}
-	rows, err := s.q.ListCategories(ctx, dbgen.ListCategoriesParams{
-		Limit: int32(size), Offset: int32((page - 1) * size),
-	})
-	if err != nil {
-		return ListResult[CategoryResponse]{}, err
-	}
-	items := make([]CategoryResponse, 0, len(rows))
-	for _, c := range rows {
-		items = append(items, catToResponse(c, nil))
-	}
-	return ListResult[CategoryResponse]{Items: items, Page: page, Size: size, Total: total}, nil
+func (s *Service) ListCategories(ctx context.Context, page, size int, q string) (ListResult[CategoryResponse], error) {  
+	page, size = normalizePage(page, size)  
+	like := likePattern(q)  
+	total, err := s.q.CountCategories(ctx, dbgen.CountCategoriesParams{  
+		Column1: q, Name: like, Code: like,  
+	})  
+	if err != nil {  
+		return ListResult[CategoryResponse]{}, err  
+	}  
+	rows, err := s.q.ListCategories(ctx, dbgen.ListCategoriesParams{  
+		Column1: q, Name: like, Code: like,  
+		Limit: int32(size), Offset: int32((page - 1) * size),  
+	})  
+	if err != nil {  
+		return ListResult[CategoryResponse]{}, err  
+	}  
+	items := make([]CategoryResponse, 0, len(rows))  
+	for _, c := range rows {  
+		items = append(items, CategoryResponse{  
+			ID: c.ID, Name: c.Name, Code: c.Code, AttributeCount: c.AttributeCount,  
+		})  
+	}  
+	return ListResult[CategoryResponse]{Items: items, Page: page, Size: size, Total: total}, nil  
 }
 
 func (s *Service) UpdateCategory(ctx context.Context, id string, in CategoryInput) (CategoryResponse, error) {
@@ -320,4 +331,11 @@ func normalizePage(page, size int) (int, int) {
 		size = 20
 	}
 	return page, size
+}
+
+func likePattern(q string) string {  
+	if q == "" {  
+		return ""  
+	}  
+	return "%" + q + "%"  
 }
