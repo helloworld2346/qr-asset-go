@@ -15,13 +15,14 @@ import (
 
 	"github.com/helloworld2346/qr-asset-go/internal/account"
 	"github.com/helloworld2346/qr-asset-go/internal/asset"
+	"github.com/helloworld2346/qr-asset-go/internal/audit"
 	"github.com/helloworld2346/qr-asset-go/internal/auth"
 	"github.com/helloworld2346/qr-asset-go/internal/catalog"
 	"github.com/helloworld2346/qr-asset-go/internal/department"
 	"github.com/helloworld2346/qr-asset-go/internal/inventory"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/config"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/db"
-	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
+	dbgen "github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/logger"
 	"github.com/helloworld2346/qr-asset-go/internal/qr"
@@ -48,6 +49,11 @@ func main() {
 	defer pool.Close()
 	q := dbgen.New(pool)
 
+	auditCtx, auditCancel := context.WithCancel(context.Background())
+	defer auditCancel()
+	auditRec := audit.NewRecorder(q, log)
+	auditRec.Start(auditCtx)
+
 	if *seedAdmin {
 		if err := seedAdminUser(q, cfg.SeedAdminPassword, log); err != nil {
 			log.Error("seed admin", "err", err)
@@ -57,12 +63,12 @@ func main() {
 
 	issuer := httpkit.NewJWTIssuer(cfg.JWTSignerKey, cfg.AccessTTLMinutes, cfg.RefreshTTLHours)
 	authSvc := auth.NewService(q, issuer)
-	acctSvc := account.NewService(q)
+	acctSvc := account.NewService(q, auditRec)
+	auditHandler := audit.NewHandler(audit.NewService(q))
 
 	r := chi.NewRouter()
 	r.Use(httpkit.RequestLogger(log))
 	r.Use(httpkit.Recover(log))
-	// Dev: cho phép frontend Vite gọi API. Production đặt CORS_ORIGIN tới domain web.
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{cfg.CORSOrigin},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
@@ -113,6 +119,7 @@ func main() {
 				acctHandler.RegisterAdmin(r)
 				deptHandler.RegisterAdmin(r)
 				catHandler.RegisterAdmin(r)
+				auditHandler.RegisterAdmin(r)
 			})
 		})
 	})

@@ -7,15 +7,19 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/helloworld2346/qr-asset-go/internal/audit"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
 )
 
 type Service struct {
-	q dbgen.Querier
+	q   dbgen.Querier
+	rec *audit.Recorder
 }
 
-func NewService(q dbgen.Querier) *Service { return &Service{q: q} }
+func NewService(q dbgen.Querier, rec *audit.Recorder) *Service {
+	return &Service{q: q, rec: rec}
+}
 
 type CreateInput struct {
 	Username     string `json:"username" validate:"required,min=3"`
@@ -76,6 +80,9 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (UserResponse, err
 	if err != nil {
 		return UserResponse{}, err
 	}
+	s.record(ctx, "account.create", id, map[string]any{
+		"username": in.Username, "role": in.Role, "department_id": in.DepartmentID,
+	})
 	return s.GetByID(ctx, id)
 }
 
@@ -123,9 +130,17 @@ func (s *Service) Lock(ctx context.Context, id string, locked bool) error {
 		return httpkit.ErrUserNotFound
 	}
 	if locked {
-		return s.q.LockUser(ctx, id)
+		if err := s.q.LockUser(ctx, id); err != nil {
+			return err
+		}
+		s.record(ctx, "account.lock", id, nil)
+		return nil
 	}
-	return s.q.UnlockUser(ctx, id)
+	if err := s.q.UnlockUser(ctx, id); err != nil {
+		return err
+	}
+	s.record(ctx, "account.unlock", id, nil)
+	return nil
 }
 
 func (s *Service) ResetPassword(ctx context.Context, id, newPassword string) error {
@@ -139,7 +154,25 @@ func (s *Service) ResetPassword(ctx context.Context, id, newPassword string) err
 	if err != nil {
 		return err
 	}
-	return s.q.UpdateUserPassword(ctx, dbgen.UpdateUserPasswordParams{
+	if err := s.q.UpdateUserPassword(ctx, dbgen.UpdateUserPasswordParams{
 		ID: id, PasswordHash: string(hash),
+	}); err != nil {
+		return err
+	}
+	s.record(ctx, "account.reset_password", id, nil)
+	return nil
+}
+
+func (s *Service) record(ctx context.Context, action, entityID string, detail any) {
+	if s.rec == nil {
+		return
+	}
+	actor := ""
+	if c := httpkit.ClaimsFrom(ctx); c != nil {
+		actor = c.UserID
+	}
+	s.rec.Record(audit.Entry{
+		ActorID: actor, Action: action,
+		Entity: "account", EntityID: entityID, Detail: detail,
 	})
 }

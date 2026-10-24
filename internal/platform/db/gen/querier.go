@@ -16,6 +16,7 @@ type Querier interface {
 	CountAssetsInDepartment(ctx context.Context, departmentID string) (int64, error)
 	CountAttributes(ctx context.Context, arg CountAttributesParams) (int64, error)
 	CountAttributesInCategory(ctx context.Context, categoryID string) (int64, error)
+	CountAuditLogs(ctx context.Context, arg CountAuditLogsParams) (int64, error)
 	CountCategories(ctx context.Context, arg CountCategoriesParams) (int64, error)
 	CountCategoryAttributeUsage(ctx context.Context, attributeID string) (int64, error)
 	CountDepartments(ctx context.Context, arg CountDepartmentsParams) (int64, error)
@@ -27,6 +28,7 @@ type Querier interface {
 	CreateAsset(ctx context.Context, arg CreateAssetParams) error
 	// ============ ATTRIBUTES (kho định nghĩa) ============
 	CreateAttribute(ctx context.Context, arg CreateAttributeParams) error
+	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) error
 	// ============ CATEGORIES ============
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) error
 	CreateDepartment(ctx context.Context, arg CreateDepartmentParams) error
@@ -55,6 +57,7 @@ type Querier interface {
 	ListAssetStatusHistory(ctx context.Context, assetID string) ([]AssetStatusHistory, error)
 	ListAssets(ctx context.Context, arg ListAssetsParams) ([]Asset, error)
 	ListAttributes(ctx context.Context, arg ListAttributesParams) ([]Attribute, error)
+	ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]AuditLog, error)
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
 	ListCategoryAttributes(ctx context.Context, categoryID string) ([]ListCategoryAttributesRow, error)
 	ListDepartments(ctx context.Context, arg ListDepartmentsParams) ([]Department, error)
