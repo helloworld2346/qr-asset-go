@@ -75,16 +75,17 @@ qr-asset-go/
 ### Schema
 
 ```sql
-users(
-  id            CHAR(26) PK,
-  username      VARCHAR(64) UNIQUE NOT NULL,
-  password_hash VARCHAR(72) NOT NULL,          -- bcrypt
-  role          ENUM('admin','user') NOT NULL,
-  department_id CHAR(26) NULL,                  -- admin có thể NULL
-  is_locked     TINYINT(1) NOT NULL DEFAULT 0,
-  created_at    DATETIME NOT NULL,
-  is_deleted    TINYINT(1) NOT NULL DEFAULT 0,
-  INDEX(department_id)
+users(  
+  id            CHAR(26) PK,  
+  username      VARCHAR(64) UNIQUE NOT NULL,  
+  full_name     VARCHAR(128) NOT NULL,  
+  password_hash VARCHAR(72) NOT NULL,          -- bcrypt  
+  role          ENUM('admin','editor','viewer') NOT NULL,  
+  department_id CHAR(26) NULL,                  -- admin có thể NULL  
+  is_locked     TINYINT(1) NOT NULL DEFAULT 0,  
+  created_at    DATETIME NOT NULL,  
+  is_deleted    TINYINT(1) NOT NULL DEFAULT 0,  
+  INDEX(department_id)  
 )
 
 departments(
@@ -260,10 +261,15 @@ GET    /api/v1/audit                                # admin only
 
 - Access token 60 phút, refresh token 100 giờ. Logout = lưu JTI vào `invalidated_tokens` (cron dọn theo `expires_at`).
 - Claims: `sub` = user id (ULID), `role`, `department_id`.
-- 2 role: `admin` (quản trị đơn vị) và `user` (cán bộ trong phòng — phòng là dữ liệu, không phải role).
-- Middleware `RequireRole("admin")` cho: accounts management, catalog cấu hình, audit, approve liquidation.
-- **Department scope:** user chỉ thao tác asset `department_id = user.department_id`; admin thấy hết. Enforce ở query (`WHERE department_id = ?`) — không filter sau khi select.
-- `PENDING_LIQUIDATION` → `LIQUIDATED` chỉ admin duyệt; user chỉ được đề nghị.
+- 3 role: `admin` (toàn quyền quản trị đơn vị), `editor` (cán bộ nghiệp vụ trong phòng), `viewer` (chỉ xem). Phòng ban (`department_id`) là **dữ liệu scope**, không phải role.  
+- **Ma trận quyền:**  
+  - `admin`: toàn quyền — accounts, departments, categories, attributes, audit, duyệt thanh lý, và mọi thao tác asset/kiểm kê trên tất cả phòng.  
+  - `editor`: CRUD tài sản + đổi status + kiểm kê + in tem (giới hạn trong phòng mình); **không** quản lý accounts/departments/categories/attributes/audit.  
+  - `viewer`: chỉ đọc (GET tài sản/kiểm kê/tổng quan), quét mã QR, và **in tem** (`POST /print/labels`); **mọi** POST/PUT/DELETE asset đều 403.  
+- Middleware `RequireRole("admin")` cho: accounts management, departments, catalog (categories/attributes) cấu hình, audit, approve liquidation.  
+- Middleware chặn `viewer` ở các route ghi asset (POST/PUT/DELETE /assets, status, kiểm kê mutation) — chỉ `admin`/`editor` qua được.  
+- **Department scope:** `editor`/`viewer` chỉ thao tác/đọc asset `department_id = user.department_id`; `admin` thấy hết. Enforce ở query (`WHERE department_id = ?`) — không filter sau khi select.  
+- `PENDING_LIQUIDATION` → `LIQUIDATED` chỉ admin duyệt; editor chỉ được đề nghị.
 - bcrypt cost 10. `JWT_SIGNER_KEY` từ env — không hardcode, không default.
 - Admin seed: `--seed-admin` đọc pass từ env `SEED_ADMIN_PASSWORD`; không `admin/admin` mặc định.
 - CORS: FE cùng origin (embed) → không cần; dev tách port whitelist `localhost:5173` qua env.

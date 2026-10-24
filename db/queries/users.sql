@@ -3,24 +3,24 @@ INSERT INTO users (id, username, full_name, password_hash, role, department_id)
 VALUES (?, ?, ?, ?, ?, ?);  
   
 -- name: GetUserByUsername :one  
-SELECT id, username, password_hash, role, department_id, is_locked, created_at, is_deleted, full_name  
+SELECT id, username, password_hash, department_id, is_locked, created_at, is_deleted, full_name, role  
 FROM users  
 WHERE username = ? AND is_deleted = 0  
 LIMIT 1;  
   
 -- name: GetUserByID :one  
-SELECT id, username, password_hash, role, department_id, is_locked, created_at, is_deleted, full_name  
+SELECT id, username, password_hash, department_id, is_locked, created_at, is_deleted, full_name, role  
 FROM users  
 WHERE id = ? AND is_deleted = 0  
 LIMIT 1;  
   
 -- name: ListUsers :many  
-SELECT id, username, password_hash, role, department_id, is_locked, created_at, is_deleted, full_name  
+SELECT id, username, password_hash, department_id, is_locked, created_at, is_deleted, full_name, role  
 FROM users  
 WHERE is_deleted = 0  
   AND (? = '' OR username LIKE ? OR full_name LIKE ?)  
 ORDER BY created_at DESC  
-LIMIT ? OFFSET ?;  
+LIMIT ? OFFSET ?;
   
 -- name: CountUsers :one  
 SELECT COUNT(*) FROM users  
