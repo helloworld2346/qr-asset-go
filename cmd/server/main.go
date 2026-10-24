@@ -154,7 +154,10 @@ func seedAdminUser(q dbgen.Querier, password string, log *slog.Logger) error {
 		return err
 	}
 	return q.CreateUser(ctx, dbgen.CreateUserParams{
-		ID: httpkit.NewULID(), Username: "admin",
-		PasswordHash: string(hash), Role: dbgen.UsersRoleAdmin,
+		ID:           httpkit.NewULID(),
+		Username:     "admin",
+		FullName:     "Administrator",
+		PasswordHash: string(hash),
+		Role:         dbgen.UsersRoleAdmin,
 	})
 }

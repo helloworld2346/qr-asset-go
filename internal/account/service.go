@@ -8,7 +8,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/helloworld2346/qr-asset-go/internal/audit"
-	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
+	dbgen "github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
 )
 
@@ -23,6 +23,7 @@ func NewService(q dbgen.Querier, rec *audit.Recorder) *Service {
 
 type CreateInput struct {
 	Username     string `json:"username" validate:"required,min=3"`
+	FullName     string `json:"full_name" validate:"required"`
 	Password     string `json:"password" validate:"required,min=8"`
 	Role         string `json:"role" validate:"required,oneof=admin user"`
 	DepartmentID string `json:"department_id" validate:"omitempty"`
@@ -31,6 +32,7 @@ type CreateInput struct {
 type UserResponse struct {
 	ID           string `json:"id"`
 	Username     string `json:"username"`
+	FullName     string `json:"full_name"`
 	Role         string `json:"role"`
 	DepartmentID string `json:"department_id,omitempty"`
 	IsLocked     bool   `json:"is_locked"`
@@ -50,7 +52,7 @@ func toResponse(u dbgen.User) UserResponse {
 		dept = u.DepartmentID.String
 	}
 	return UserResponse{
-		ID: u.ID, Username: u.Username, Role: string(u.Role),
+		ID: u.ID, Username: u.Username, FullName: u.FullName, Role: string(u.Role),
 		DepartmentID: dept, IsLocked: u.IsLocked,
 		CreatedAt: u.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}
@@ -73,6 +75,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (UserResponse, err
 	err = s.q.CreateUser(ctx, dbgen.CreateUserParams{
 		ID:           id,
 		Username:     in.Username,
+		FullName:     in.FullName,
 		PasswordHash: string(hash),
 		Role:         dbgen.UsersRole(in.Role),
 		DepartmentID: sql.NullString{String: in.DepartmentID, Valid: in.DepartmentID != ""},
@@ -81,7 +84,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (UserResponse, err
 		return UserResponse{}, err
 	}
 	s.record(ctx, "account.create", id, map[string]any{
-		"username": in.Username, "role": in.Role, "department_id": in.DepartmentID,
+		"username": in.Username, "full_name": in.FullName, "role": in.Role, "department_id": in.DepartmentID,
 	})
 	return s.GetByID(ctx, id)
 }
@@ -106,13 +109,13 @@ func (s *Service) List(ctx context.Context, page, size int, q string) (ListResul
 		like = "%" + q + "%"
 	}
 	total, err := s.q.CountUsers(ctx, dbgen.CountUsersParams{
-		Column1: q, Username: like,
+		Column1: q, Username: like, FullName: like,
 	})
 	if err != nil {
 		return ListResult{}, err
 	}
 	rows, err := s.q.ListUsers(ctx, dbgen.ListUsersParams{
-		Column1: q, Username: like,
+		Column1: q, Username: like, FullName: like,
 		Limit: int32(size), Offset: int32((page - 1) * size),
 	})
 	if err != nil {
@@ -160,6 +163,17 @@ func (s *Service) ResetPassword(ctx context.Context, id, newPassword string) err
 		return err
 	}
 	s.record(ctx, "account.reset_password", id, nil)
+	return nil
+}
+
+func (s *Service) Delete(ctx context.Context, id string) error {
+	if _, err := s.q.GetUserByID(ctx, id); err != nil {
+		return httpkit.ErrUserNotFound
+	}
+	if err := s.q.DeleteUser(ctx, id); err != nil {
+		return err
+	}
+	s.record(ctx, "account.delete", id, nil)
 	return nil
 }
 

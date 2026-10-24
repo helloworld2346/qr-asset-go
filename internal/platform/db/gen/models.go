@@ -357,4 +357,5 @@ type User struct {
 	IsLocked     bool           `json:"is_locked"`
 	CreatedAt    time.Time      `json:"created_at"`
 	IsDeleted    bool           `json:"is_deleted"`
+	FullName     string         `json:"full_name"`
 }

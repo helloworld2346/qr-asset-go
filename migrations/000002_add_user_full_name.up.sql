@@ -1,0 +1,2 @@
+ALTER TABLE users  
+  ADD COLUMN full_name VARCHAR(128) NOT NULL DEFAULT '' AFTER username;

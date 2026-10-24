@@ -14,29 +14,31 @@ import (
 const countUsers = `-- name: CountUsers :one
 SELECT COUNT(*) FROM users  
 WHERE is_deleted = 0  
-  AND (? = '' OR username LIKE ?)
+  AND (? = '' OR username LIKE ? OR full_name LIKE ?)
 `
 
 type CountUsersParams struct {
 	Column1  interface{} `json:"column_1"`
 	Username string      `json:"username"`
+	FullName string      `json:"full_name"`
 }
 
 func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countUsers, arg.Column1, arg.Username)
+	row := q.db.QueryRowContext(ctx, countUsers, arg.Column1, arg.Username, arg.FullName)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
 }
 
 const createUser = `-- name: CreateUser :exec
-INSERT INTO users (id, username, password_hash, role, department_id)
-VALUES (?, ?, ?, ?, ?)
+INSERT INTO users (id, username, full_name, password_hash, role, department_id)  
+VALUES (?, ?, ?, ?, ?, ?)
 `
 
 type CreateUserParams struct {
 	ID           string         `json:"id"`
 	Username     string         `json:"username"`
+	FullName     string         `json:"full_name"`
 	PasswordHash string         `json:"password_hash"`
 	Role         UsersRole      `json:"role"`
 	DepartmentID sql.NullString `json:"department_id"`
@@ -46,6 +48,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 	_, err := q.db.ExecContext(ctx, createUser,
 		arg.ID,
 		arg.Username,
+		arg.FullName,
 		arg.PasswordHash,
 		arg.Role,
 		arg.DepartmentID,
@@ -62,19 +65,41 @@ func (q *Queries) DeleteExpiredTokens(ctx context.Context) error {
 	return err
 }
 
+const deleteUser = `-- name: DeleteUser :exec
+UPDATE users SET is_deleted = 1 WHERE id = ?
+`
+
+func (q *Queries) DeleteUser(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, deleteUser, id)
+	return err
+}
+
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, username, password_hash, role, department_id, is_locked, created_at, is_deleted
-FROM users
-WHERE id = ? AND is_deleted = 0
+SELECT id, username, full_name, password_hash, role, department_id, is_locked, created_at, is_deleted  
+FROM users  
+WHERE id = ? AND is_deleted = 0  
 LIMIT 1
 `
 
-func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
+type GetUserByIDRow struct {
+	ID           string         `json:"id"`
+	Username     string         `json:"username"`
+	FullName     string         `json:"full_name"`
+	PasswordHash string         `json:"password_hash"`
+	Role         UsersRole      `json:"role"`
+	DepartmentID sql.NullString `json:"department_id"`
+	IsLocked     bool           `json:"is_locked"`
+	CreatedAt    time.Time      `json:"created_at"`
+	IsDeleted    bool           `json:"is_deleted"`
+}
+
+func (q *Queries) GetUserByID(ctx context.Context, id string) (GetUserByIDRow, error) {
 	row := q.db.QueryRowContext(ctx, getUserByID, id)
-	var i User
+	var i GetUserByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Username,
+		&i.FullName,
 		&i.PasswordHash,
 		&i.Role,
 		&i.DepartmentID,
@@ -86,18 +111,31 @@ func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, username, password_hash, role, department_id, is_locked, created_at, is_deleted
-FROM users
-WHERE username = ? AND is_deleted = 0
+SELECT id, username, full_name, password_hash, role, department_id, is_locked, created_at, is_deleted  
+FROM users  
+WHERE username = ? AND is_deleted = 0  
 LIMIT 1
 `
 
-func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User, error) {
+type GetUserByUsernameRow struct {
+	ID           string         `json:"id"`
+	Username     string         `json:"username"`
+	FullName     string         `json:"full_name"`
+	PasswordHash string         `json:"password_hash"`
+	Role         UsersRole      `json:"role"`
+	DepartmentID sql.NullString `json:"department_id"`
+	IsLocked     bool           `json:"is_locked"`
+	CreatedAt    time.Time      `json:"created_at"`
+	IsDeleted    bool           `json:"is_deleted"`
+}
+
+func (q *Queries) GetUserByUsername(ctx context.Context, username string) (GetUserByUsernameRow, error) {
 	row := q.db.QueryRowContext(ctx, getUserByUsername, username)
-	var i User
+	var i GetUserByUsernameRow
 	err := row.Scan(
 		&i.ID,
 		&i.Username,
+		&i.FullName,
 		&i.PasswordHash,
 		&i.Role,
 		&i.DepartmentID,
@@ -134,10 +172,10 @@ func (q *Queries) IsTokenInvalidated(ctx context.Context, jti string) (bool, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, username, password_hash, role, department_id, is_locked, created_at, is_deleted  
+SELECT id, username, full_name, password_hash, role, department_id, is_locked, created_at, is_deleted  
 FROM users  
 WHERE is_deleted = 0  
-  AND (? = '' OR username LIKE ?)  
+  AND (? = '' OR username LIKE ? OR full_name LIKE ?)  
 ORDER BY created_at DESC  
 LIMIT ? OFFSET ?
 `
@@ -145,14 +183,28 @@ LIMIT ? OFFSET ?
 type ListUsersParams struct {
 	Column1  interface{} `json:"column_1"`
 	Username string      `json:"username"`
+	FullName string      `json:"full_name"`
 	Limit    int32       `json:"limit"`
 	Offset   int32       `json:"offset"`
 }
 
-func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error) {
+type ListUsersRow struct {
+	ID           string         `json:"id"`
+	Username     string         `json:"username"`
+	FullName     string         `json:"full_name"`
+	PasswordHash string         `json:"password_hash"`
+	Role         UsersRole      `json:"role"`
+	DepartmentID sql.NullString `json:"department_id"`
+	IsLocked     bool           `json:"is_locked"`
+	CreatedAt    time.Time      `json:"created_at"`
+	IsDeleted    bool           `json:"is_deleted"`
+}
+
+func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error) {
 	rows, err := q.db.QueryContext(ctx, listUsers,
 		arg.Column1,
 		arg.Username,
+		arg.FullName,
 		arg.Limit,
 		arg.Offset,
 	)
@@ -160,12 +212,13 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, e
 		return nil, err
 	}
 	defer rows.Close()
-	var items []User
+	var items []ListUsersRow
 	for rows.Next() {
-		var i User
+		var i ListUsersRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Username,
+			&i.FullName,
 			&i.PasswordHash,
 			&i.Role,
 			&i.DepartmentID,

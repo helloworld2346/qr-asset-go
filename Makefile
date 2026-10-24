@@ -5,8 +5,8 @@ APP_NAME   := qr-asset
 MIGRATE_DSN := mysql://$(DB_DSN)
 DB_CONTAINER := qr-mysql
 
-.PHONY: help dev run build build-windows build-linux \  
-        db-up db-down db-reset migrate-up migrate-down migrate-create \  
+.PHONY: help dev run build build-windows build-linux \
+        db-up db-down db-reset migrate-up migrate-down migrate-create \
         seed-admin sqlc test lint tidy clean fmt vet check
 
 help:
@@ -83,13 +83,13 @@ clean:
 	rm -f $(APP_NAME) $(APP_NAME).exe $(APP_NAME)-linux
 	rm -rf tmp
 
-fmt: 
-	gofmt -w ./...  
-  
+fmt:
+	gofmt -w .
+
 vet:
-	go vet ./...  
-  
-check: 
-	$(MAKE) fmt  
-	$(MAKE) build  
+	go vet ./...
+
+check:
+	$(MAKE) fmt
+	$(MAKE) build
 	$(MAKE) vet

@@ -16,12 +16,10 @@ type Handler struct {
 
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
-// RegisterUser routes cho mọi user đã đăng nhập.
 func (h *Handler) RegisterUser(r chi.Router) {
 	r.Get("/accounts/me", h.me)
 }
 
-// RegisterAdmin routes yêu cầu RequireRole("admin").
 func (h *Handler) RegisterAdmin(r chi.Router) {
 	r.Get("/accounts", h.list)
 	r.Get("/accounts/{id}", h.getByID)
@@ -29,6 +27,7 @@ func (h *Handler) RegisterAdmin(r chi.Router) {
 	r.Post("/accounts/{id}/lock", h.lock)
 	r.Post("/accounts/{id}/unlock", h.unlock)
 	r.Post("/accounts/{id}/reset-password", h.resetPassword)
+	r.Delete("/accounts/{id}", h.delete)
 }
 
 func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
@@ -109,4 +108,12 @@ func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpkit.JSON(w, http.StatusOK, map[string]string{"message": "password reset"})
+}
+
+func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
+	if err := h.svc.Delete(r.Context(), chi.URLParam(r, "id")); err != nil {
+		httpkit.Error(w, err)
+		return
+	}
+	httpkit.JSON(w, http.StatusOK, map[string]string{"message": "account deleted"})
 }

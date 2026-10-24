@@ -39,6 +39,7 @@ type Querier interface {
 	DeleteCategory(ctx context.Context, id string) error
 	DeleteDepartment(ctx context.Context, id string) error
 	DeleteExpiredTokens(ctx context.Context) error
+	DeleteUser(ctx context.Context, id string) error
 	GetAssetByCode(ctx context.Context, code string) (Asset, error)
 	GetAssetByID(ctx context.Context, id string) (Asset, error)
 	GetAttributeByCode(ctx context.Context, code string) (Attribute, error)
@@ -48,8 +49,8 @@ type Querier interface {
 	GetDepartmentByCode(ctx context.Context, code string) (Department, error)
 	GetDepartmentByID(ctx context.Context, id string) (Department, error)
 	GetInventorySessionByID(ctx context.Context, id string) (InventorySession, error)
-	GetUserByID(ctx context.Context, id string) (User, error)
-	GetUserByUsername(ctx context.Context, username string) (User, error)
+	GetUserByID(ctx context.Context, id string) (GetUserByIDRow, error)
+	GetUserByUsername(ctx context.Context, username string) (GetUserByUsernameRow, error)
 	InsertInvalidatedToken(ctx context.Context, arg InsertInvalidatedTokenParams) error
 	InsertInventoryScan(ctx context.Context, arg InsertInventoryScanParams) error
 	InsertStatusHistory(ctx context.Context, arg InsertStatusHistoryParams) error
@@ -65,7 +66,7 @@ type Querier interface {
 	ListInventorySessions(ctx context.Context, arg ListInventorySessionsParams) ([]InventorySession, error)
 	ListScannedAssetIDs(ctx context.Context, sessionID string) ([]string, error)
 	ListSessionScans(ctx context.Context, sessionID string) ([]ListSessionScansRow, error)
-	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
+	ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error)
 	LockUser(ctx context.Context, id string) error
 	MarkAssetPrinted(ctx context.Context, id string) error
 	RemoveCategoryAttribute(ctx context.Context, arg RemoveCategoryAttributeParams) error
