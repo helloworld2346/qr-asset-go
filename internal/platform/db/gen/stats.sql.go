@@ -11,12 +11,18 @@ import (
 )
 
 const statsByDepartment = `-- name: StatsByDepartment :many
-SELECT d.id, d.name, COUNT(a.id) AS cnt
-FROM departments d
-LEFT JOIN assets a ON a.department_id = d.id AND a.is_deleted = 0
-GROUP BY d.id, d.name
+SELECT d.id, d.name, COUNT(a.id) AS cnt  
+FROM departments d  
+LEFT JOIN assets a ON a.department_id = d.id AND a.is_deleted = 0  
+WHERE (? = '' OR d.id = ?)  
+GROUP BY d.id, d.name  
 ORDER BY cnt DESC
 `
+
+type StatsByDepartmentParams struct {
+	Column1 interface{} `json:"column_1"`
+	ID      string      `json:"id"`
+}
 
 type StatsByDepartmentRow struct {
 	ID   string `json:"id"`
@@ -24,8 +30,8 @@ type StatsByDepartmentRow struct {
 	Cnt  int64  `json:"cnt"`
 }
 
-func (q *Queries) StatsByDepartment(ctx context.Context) ([]StatsByDepartmentRow, error) {
-	rows, err := q.db.QueryContext(ctx, statsByDepartment)
+func (q *Queries) StatsByDepartment(ctx context.Context, arg StatsByDepartmentParams) ([]StatsByDepartmentRow, error) {
+	rows, err := q.db.QueryContext(ctx, statsByDepartment, arg.Column1, arg.ID)
 	if err != nil {
 		return nil, err
 	}

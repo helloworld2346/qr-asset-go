@@ -147,8 +147,6 @@ func (s *Service) loadSchema(ctx context.Context, categoryID string) ([]schemaAt
 	return out, nil
 }
 
-// validateAttributes checks a JSON object against the category schema.
-// Returns nil on success, or AppError with per-field messages.
 func validateAttributes(schema []schemaAttr, raw json.RawMessage) error {
 	fields := map[string]string{}
 
@@ -285,13 +283,29 @@ func canTransition(from, to dbgen.AssetsStatus) bool {
 
 // ---------- business methods ----------
 
-// scopeDept returns the department filter for a caller: forced to own dept for
-// non-admin users; pass "" for admin without filter.
 func scopeDept(c httpkit.Claims) string {
 	if c.Role == "admin" {
 		return ""
 	}
 	return c.DepartmentID
+}
+
+func (s *Service) MarkPrinted(ctx context.Context, c httpkit.Claims, ids []string) (int, error) {  
+	n := 0  
+	for _, id := range ids {  
+		a, err := s.q.GetAssetByID(ctx, id)  
+		if err != nil {  
+			continue  
+		}  
+		if d := scopeDept(c); d != "" && a.DepartmentID != d {  
+			continue  
+		}  
+		if err := s.q.MarkAssetPrinted(ctx, id); err != nil {  
+			return n, err  
+		}  
+		n++  
+	}  
+	return n, nil  
 }
 
 func (s *Service) Create(ctx context.Context, c httpkit.Claims, in AssetInput) (AssetResponse, error) {

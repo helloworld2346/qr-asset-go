@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
+	dbgen "github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
 )
 
@@ -57,7 +57,7 @@ func (s *Service) Dashboard(ctx context.Context, c *httpkit.Claims) (*DashboardR
 	if err != nil {
 		return nil, err
 	}
-	byDept, err := s.q.StatsByDepartment(ctx)
+	byDept, err := s.q.StatsByDepartment(ctx, dbgen.StatsByDepartmentParams{Column1: dept, ID: dept})
 	if err != nil {
 		return nil, err
 	}
@@ -88,9 +88,6 @@ func (s *Service) Dashboard(ctx context.Context, c *httpkit.Claims) (*DashboardR
 		}
 	}
 	for _, r := range byDept {
-		if dept != "" && r.ID != dept {
-			continue
-		}
 		resp.ByDepartment = append(resp.ByDepartment, DepartmentCount{ID: r.ID, Name: r.Name, Count: r.Cnt})
 	}
 	dayMap := map[string]int64{}

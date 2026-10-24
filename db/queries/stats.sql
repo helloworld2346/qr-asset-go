@@ -13,11 +13,12 @@ SELECT status, COUNT(*) AS cnt FROM assets
 WHERE is_deleted = 0 AND (? = '' OR department_id = ?)
 GROUP BY status;
 
--- name: StatsByDepartment :many
-SELECT d.id, d.name, COUNT(a.id) AS cnt
-FROM departments d
-LEFT JOIN assets a ON a.department_id = d.id AND a.is_deleted = 0
-GROUP BY d.id, d.name
+-- name: StatsByDepartment :many  
+SELECT d.id, d.name, COUNT(a.id) AS cnt  
+FROM departments d  
+LEFT JOIN assets a ON a.department_id = d.id AND a.is_deleted = 0  
+WHERE (? = '' OR d.id = ?)  
+GROUP BY d.id, d.name  
 ORDER BY cnt DESC;
 
 -- name: StatsScansLast7Days :many

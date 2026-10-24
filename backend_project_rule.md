@@ -4,7 +4,7 @@
 
 - Go `1.23.x` (pin trong `go.mod` + `toolchain` directive)
 - chi `v5.2.1` — HTTP router (chuẩn `net/http`)
-- sqlc `v1.28.0` — sinh type-safe code từ SQL (KHÔNG dùng ORM)
+- sqlc `v1.31.1` — sinh type-safe code từ SQL (KHÔNG dùng ORM)
 - go-sql-driver/mysql `1.9.0` — MySQL 8
 - golang-migrate/migrate `4.18.2` — schema migration
 - golang-jwt/jwt `v5.2.1` — access/refresh token
@@ -221,8 +221,9 @@ audit_logs(
 ```text
 POST   /api/v1/auth/login | /refresh | /logout | /introspect
 PUT    /api/v1/auth/change-password
-GET    /api/v1/accounts/me | POST /accounts | GET /accounts | DELETE /accounts/{id} (lock)
-       PUT /accounts/{id}/reset-password            # admin only
+GET /api/v1/accounts/me | POST /accounts | GET /accounts | GET /accounts/{id}  
+       POST /accounts/{id}/lock | /unlock           # admin only  
+       POST /accounts/{id}/reset-password           # admin only
 GET|POST|DELETE /api/v1/categories[/...]
        POST /categories/{id}/attributes
 GET|POST|DELETE /api/v1/attributes[/...]

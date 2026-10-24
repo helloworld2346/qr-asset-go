@@ -67,7 +67,7 @@ type Querier interface {
 	MarkAssetPrinted(ctx context.Context, id string) error
 	RemoveCategoryAttribute(ctx context.Context, arg RemoveCategoryAttributeParams) error
 	SoftDeleteAsset(ctx context.Context, id string) error
-	StatsByDepartment(ctx context.Context) ([]StatsByDepartmentRow, error)
+	StatsByDepartment(ctx context.Context, arg StatsByDepartmentParams) ([]StatsByDepartmentRow, error)
 	StatsByStatus(ctx context.Context, arg StatsByStatusParams) ([]StatsByStatusRow, error)
 	// Dashboard stats (department scope: '' = all departments)
 	StatsCountAssets(ctx context.Context, arg StatsCountAssetsParams) (int64, error)

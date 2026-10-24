@@ -47,8 +47,6 @@ func (h *Handler) png(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_ = h.q.MarkAssetPrinted(r.Context(), a.ID)
-
 	var content string
 	if h.payload == "text" {
 		catName, deptName := "", ""
