@@ -25,7 +25,7 @@ type CreateInput struct {
 	Username     string `json:"username" validate:"required,min=3"`
 	FullName     string `json:"full_name" validate:"required"`
 	Password     string `json:"password" validate:"required,min=8"`
-	Role         string `json:"role" validate:"required,oneof=admin user"`
+	Role         string `json:"role" validate:"required,oneof=admin editor viewer"`
 	DepartmentID string `json:"department_id" validate:"omitempty"`
 }
 

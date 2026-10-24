@@ -13,13 +13,16 @@ type Handler struct{ svc *Service }
 
 func NewHandler(s *Service) *Handler { return &Handler{svc: s} }
 
-func (h *Handler) Register(r chi.Router) {
-	r.Post("/assets", h.create)
+func (h *Handler) RegisterRead(r chi.Router) {
 	r.Get("/assets", h.list)
 	r.Get("/assets/lookup/{code}", h.getByCode)
-	r.Post("/assets/mark-printed", h.markPrinted)
 	r.Get("/assets/{id}", h.get)
 	r.Get("/assets/{id}/history", h.history)
+	r.Post("/assets/mark-printed", h.markPrinted)
+}
+
+func (h *Handler) RegisterWrite(r chi.Router) {
+	r.Post("/assets", h.create)
 	r.Put("/assets/{id}", h.update)
 	r.Put("/assets/{id}/status", h.changeStatus)
 	r.Delete("/assets/{id}", h.delete)

@@ -81,9 +81,21 @@ WHERE id = ? AND is_deleted = 0
 LIMIT 1
 `
 
-func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
+type GetUserByIDRow struct {
+	ID           string         `json:"id"`
+	Username     string         `json:"username"`
+	PasswordHash string         `json:"password_hash"`
+	Role         UsersRole      `json:"role"`
+	DepartmentID sql.NullString `json:"department_id"`
+	IsLocked     bool           `json:"is_locked"`
+	CreatedAt    time.Time      `json:"created_at"`
+	IsDeleted    bool           `json:"is_deleted"`
+	FullName     string         `json:"full_name"`
+}
+
+func (q *Queries) GetUserByID(ctx context.Context, id string) (GetUserByIDRow, error) {
 	row := q.db.QueryRowContext(ctx, getUserByID, id)
-	var i User
+	var i GetUserByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Username,
@@ -105,9 +117,21 @@ WHERE username = ? AND is_deleted = 0
 LIMIT 1
 `
 
-func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User, error) {
+type GetUserByUsernameRow struct {
+	ID           string         `json:"id"`
+	Username     string         `json:"username"`
+	PasswordHash string         `json:"password_hash"`
+	Role         UsersRole      `json:"role"`
+	DepartmentID sql.NullString `json:"department_id"`
+	IsLocked     bool           `json:"is_locked"`
+	CreatedAt    time.Time      `json:"created_at"`
+	IsDeleted    bool           `json:"is_deleted"`
+	FullName     string         `json:"full_name"`
+}
+
+func (q *Queries) GetUserByUsername(ctx context.Context, username string) (GetUserByUsernameRow, error) {
 	row := q.db.QueryRowContext(ctx, getUserByUsername, username)
-	var i User
+	var i GetUserByUsernameRow
 	err := row.Scan(
 		&i.ID,
 		&i.Username,
@@ -164,7 +188,19 @@ type ListUsersParams struct {
 	Offset   int32       `json:"offset"`
 }
 
-func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error) {
+type ListUsersRow struct {
+	ID           string         `json:"id"`
+	Username     string         `json:"username"`
+	PasswordHash string         `json:"password_hash"`
+	Role         UsersRole      `json:"role"`
+	DepartmentID sql.NullString `json:"department_id"`
+	IsLocked     bool           `json:"is_locked"`
+	CreatedAt    time.Time      `json:"created_at"`
+	IsDeleted    bool           `json:"is_deleted"`
+	FullName     string         `json:"full_name"`
+}
+
+func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error) {
 	rows, err := q.db.QueryContext(ctx, listUsers,
 		arg.Column1,
 		arg.Username,
@@ -176,9 +212,9 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, e
 		return nil, err
 	}
 	defer rows.Close()
-	var items []User
+	var items []ListUsersRow
 	for rows.Next() {
-		var i User
+		var i ListUsersRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Username,

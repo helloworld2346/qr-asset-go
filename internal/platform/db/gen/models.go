@@ -195,8 +195,9 @@ func (ns NullInventorySessionsStatus) Value() (driver.Value, error) {
 type UsersRole string
 
 const (
-	UsersRoleAdmin UsersRole = "admin"
-	UsersRoleUser  UsersRole = "user"
+	UsersRoleAdmin  UsersRole = "admin"
+	UsersRoleEditor UsersRole = "editor"
+	UsersRoleViewer UsersRole = "viewer"
 )
 
 func (e *UsersRole) Scan(src interface{}) error {
@@ -352,10 +353,10 @@ type User struct {
 	ID           string         `json:"id"`
 	Username     string         `json:"username"`
 	PasswordHash string         `json:"password_hash"`
-	Role         UsersRole      `json:"role"`
 	DepartmentID sql.NullString `json:"department_id"`
 	IsLocked     bool           `json:"is_locked"`
 	CreatedAt    time.Time      `json:"created_at"`
 	IsDeleted    bool           `json:"is_deleted"`
 	FullName     string         `json:"full_name"`
+	Role         UsersRole      `json:"role"`
 }

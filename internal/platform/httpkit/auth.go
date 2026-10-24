@@ -107,11 +107,15 @@ func AuthMiddleware(issuer *JWTIssuer, isInvalidated TokenValidator) func(http.H
 	}
 }
 
-func RequireRole(role string) func(http.Handler) http.Handler {
+func RequireAnyRole(roles ...string) func(http.Handler) http.Handler {
+	allowed := make(map[string]bool, len(roles))
+	for _, r := range roles {
+		allowed[r] = true
+	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			claims, ok := r.Context().Value(ClaimsKey).(*Claims)
-			if !ok || claims.Role != role {
+			if !ok || !allowed[claims.Role] {
 				Error(w, ErrForbidden)
 				return
 			}

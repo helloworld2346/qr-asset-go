@@ -107,14 +107,19 @@ func main() {
 
 		r.Group(func(r chi.Router) {
 			r.Use(httpkit.AuthMiddleware(issuer, authSvc.IsTokenInvalidated))
+
 			authHandler.RegisterProtected(r)
 			acctHandler.RegisterUser(r)
-			assetHandler.Register(r)
+			assetHandler.RegisterRead(r)
 			qrHandler.Register(r)
 			printHandler.Register(r)
 			invHandler.Register(r)
 			statsHandler.Register(r)
 
+			r.Group(func(r chi.Router) {
+				r.Use(httpkit.RequireAnyRole("admin", "editor"))
+				assetHandler.RegisterWrite(r)
+			})
 			r.Group(func(r chi.Router) {
 				r.Use(httpkit.RequireRole("admin"))
 				acctHandler.RegisterAdmin(r)
