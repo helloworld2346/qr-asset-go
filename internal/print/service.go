@@ -73,65 +73,83 @@ type label struct {
 	png  []byte
 }
 
-func (s *Service) Labels(ctx context.Context, c httpkit.Claims, ids []string, presetName string) ([]byte, error) {
-	p, ok := presets[presetName]
-	if !ok {
-		presetName, p = "A4-3x8", presets["A4-3x8"]
-	}
-
-	scope := ""
-	if c.Role != "admin" {
-		scope = c.DepartmentID
-	}
-
-	labels := make([]label, 0, len(ids))
-	printed := make([]string, 0, len(ids))
-	for _, id := range ids {
-		a, err := s.q.GetAssetByID(ctx, id)
-		if err != nil {
-			continue
-		}
-		if scope != "" && a.DepartmentID != scope {
-			continue
-		}
-
-		deptName := ""
-		if d, err := s.q.GetDepartmentByID(ctx, a.DepartmentID); err == nil {
-			deptName = d.Name
-		}
-
-		var content string
-		if s.payload == "text" {
-			catName := ""
-			if cat, err := s.q.GetCategoryByID(ctx, a.CategoryID); err == nil {
-				catName = cat.Name
-			}
-			content = fmt.Sprintf("TS|%s|%s|%s|%s|%s",
-				a.Code, sanitize(a.Name), sanitize(catName), sanitize(deptName), a.Status)
-		} else {
-			content = s.baseURL + "/scan/" + a.Code
-		}
-
-		png, err := qrcode.Encode(content, qrcode.Medium, 256)
-		if err != nil {
-			return nil, fmt.Errorf("encode qr: %w", err)
-		}
-		labels = append(labels, label{code: a.Code, name: a.Name, dept: deptName, png: png})
-		printed = append(printed, id)
-	}
-
-	if len(labels) == 0 {
-		return nil, ErrNoAssets
-	}
-
-	pdf := renderPDF(p, labels)
-	var buf bytes.Buffer
-	if err := pdf.Output(&buf); err != nil {
-		return nil, fmt.Errorf("render pdf: %w", err)
-	}
-
-	s.record(c.UserID, printed, presetName)
-	return buf.Bytes(), nil
+const maxCopies = 1000  
+  
+func (s *Service) Labels(ctx context.Context, c httpkit.Claims, ids []string, presetName string, copies int) ([]byte, error) {  
+	p, ok := presets[presetName]  
+	if !ok {  
+		presetName, p = "A4-3x8", presets["A4-3x8"]  
+	}  
+	if copies < 1 {  
+		copies = 1  
+	}  
+	if copies > maxCopies {  
+		copies = maxCopies  
+	}  
+  
+	scope := ""  
+	if c.Role != "admin" {  
+		scope = c.DepartmentID  
+	}  
+  
+	labels := make([]label, 0, len(ids))  
+	printed := make([]string, 0, len(ids))  
+	for _, id := range ids {  
+		a, err := s.q.GetAssetByID(ctx, id)  
+		if err != nil {  
+			continue  
+		}  
+		if scope != "" && a.DepartmentID != scope {  
+			continue  
+		}  
+  
+		deptName := ""  
+		if d, err := s.q.GetDepartmentByID(ctx, a.DepartmentID); err == nil {  
+			deptName = d.Name  
+		}  
+  
+		var content string  
+		if s.payload == "text" {  
+			catName := ""  
+			if cat, err := s.q.GetCategoryByID(ctx, a.CategoryID); err == nil {  
+				catName = cat.Name  
+			}  
+			content = fmt.Sprintf("TS|%s|%s|%s|%s|%s",  
+				a.Code, sanitize(a.Name), sanitize(catName), sanitize(deptName), a.Status)  
+		} else {  
+			content = s.baseURL + "/scan/" + a.Code  
+		}  
+  
+		png, err := qrcode.Encode(content, qrcode.Medium, 256)  
+		if err != nil {  
+			return nil, fmt.Errorf("encode qr: %w", err)  
+		}  
+		labels = append(labels, label{code: a.Code, name: a.Name, dept: deptName, png: png})  
+		printed = append(printed, id)  
+	}  
+  
+	if len(labels) == 0 {  
+		return nil, ErrNoAssets  
+	}  
+  
+	if copies > 1 {  
+		expanded := make([]label, 0, len(labels)*copies)  
+		for _, lb := range labels {  
+			for n := 0; n < copies; n++ {  
+				expanded = append(expanded, lb)  
+			}  
+		}  
+		labels = expanded  
+	}  
+  
+	pdf := renderPDF(p, labels)  
+	var buf bytes.Buffer  
+	if err := pdf.Output(&buf); err != nil {  
+		return nil, fmt.Errorf("render pdf: %w", err)  
+	}  
+  
+	s.record(c.UserID, printed, presetName)  
+	return buf.Bytes(), nil  
 }
 
 func renderPDF(p preset, labels []label) *gofpdf.Fpdf {  
@@ -163,11 +181,6 @@ func renderPDF(p preset, labels []label) *gofpdf.Fpdf {
 		x := p.marginX + float64(col)*p.cellW  
 		y := p.marginY + float64(row)*p.cellH  
   
-		// Khung ngoài: bo góc, viền xám nhạt  
-		pdf.SetDrawColor(200, 200, 200)  
-		pdf.SetLineWidth(0.3)  
-		pdf.RoundedRect(x+0.6, y+0.6, p.cellW-1.2, p.cellH-1.2, 2.2, "1234", "D")  
-  
 		// QR căn giữa theo chiều dọc, có viền mảnh  
 		qrX := x + pad  
 		qrY := y + (p.cellH-p.qrSize)/2  
@@ -177,7 +190,7 @@ func renderPDF(p preset, labels []label) *gofpdf.Fpdf {
 		pdf.ImageOptions(imgName, qrX, qrY, p.qrSize, p.qrSize, false, opt, 0, "")  
 		pdf.SetDrawColor(225, 225, 225)  
 		pdf.Rect(qrX, qrY, p.qrSize, p.qrSize, "D")  
-  
+    
 		// Đường kẻ dọc phân cách QR và phần chữ  
 		divX := x + pad + p.qrSize + pad  
 		pdf.SetDrawColor(225, 225, 225)  
