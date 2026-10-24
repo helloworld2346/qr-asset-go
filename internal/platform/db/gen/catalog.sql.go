@@ -147,9 +147,9 @@ func (q *Queries) DeleteCategory(ctx context.Context, id string) error {
 }
 
 const getAttributeByCode = `-- name: GetAttributeByCode :one
-SELECT id, code, name, data_type, options, validation_regex, created_at, is_deleted
-FROM attributes
-WHERE code = ? AND is_deleted = 0
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
+FROM attributes  
+WHERE code = ? AND is_deleted = 0  
 LIMIT 1
 `
 
@@ -160,19 +160,19 @@ func (q *Queries) GetAttributeByCode(ctx context.Context, code string) (Attribut
 		&i.ID,
 		&i.Code,
 		&i.Name,
-		&i.DataType,
 		&i.Options,
 		&i.ValidationRegex,
 		&i.CreatedAt,
 		&i.IsDeleted,
+		&i.DataType,
 	)
 	return i, err
 }
 
 const getAttributeByID = `-- name: GetAttributeByID :one
-SELECT id, code, name, data_type, options, validation_regex, created_at, is_deleted
-FROM attributes
-WHERE id = ? AND is_deleted = 0
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
+FROM attributes  
+WHERE id = ? AND is_deleted = 0  
 LIMIT 1
 `
 
@@ -183,11 +183,11 @@ func (q *Queries) GetAttributeByID(ctx context.Context, id string) (Attribute, e
 		&i.ID,
 		&i.Code,
 		&i.Name,
-		&i.DataType,
 		&i.Options,
 		&i.ValidationRegex,
 		&i.CreatedAt,
 		&i.IsDeleted,
+		&i.DataType,
 	)
 	return i, err
 }
@@ -233,7 +233,7 @@ func (q *Queries) GetCategoryByID(ctx context.Context, id string) (Category, err
 }
 
 const listAttributes = `-- name: ListAttributes :many
-SELECT id, code, name, data_type, options, validation_regex, created_at, is_deleted  
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
 FROM attributes  
 WHERE is_deleted = 0  
   AND (? = '' OR name LIKE ? OR code LIKE ?)  
@@ -268,11 +268,11 @@ func (q *Queries) ListAttributes(ctx context.Context, arg ListAttributesParams) 
 			&i.ID,
 			&i.Code,
 			&i.Name,
-			&i.DataType,
 			&i.Options,
 			&i.ValidationRegex,
 			&i.CreatedAt,
 			&i.IsDeleted,
+			&i.DataType,
 		); err != nil {
 			return nil, err
 		}

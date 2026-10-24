@@ -7,7 +7,7 @@ import (
 	"errors"
 
 	"github.com/helloworld2346/qr-asset-go/internal/audit"
-	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
+	dbgen "github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
 )
 
@@ -20,18 +20,21 @@ var (
 	ErrCategoryInUse     = httpkit.New(409, "CATEGORY_IN_USE", "category still has assets")
 	ErrBadDataType       = httpkit.New(422, "INVALID_DATA_TYPE", "invalid data_type")
 	ErrBadOptions        = httpkit.New(422, "INVALID_OPTIONS", "options must be a JSON array of strings for SELECT/MULTI_SELECT")
+	ErrBadCascadeOptions = httpkit.New(422, "INVALID_CASCADE_OPTIONS",
+		"options must be a JSON object mapping parent -> non-empty array of children for CASCADE_SELECT")
 )
 
 var validDataTypes = map[dbgen.AttributesDataType]bool{
-	dbgen.AttributesDataTypeTEXT:        true,
-	dbgen.AttributesDataTypeTEXTAREA:    true,
-	dbgen.AttributesDataTypeNUMBER:      true,
-	dbgen.AttributesDataTypeDECIMAL:     true,
-	dbgen.AttributesDataTypeBOOLEAN:     true,
-	dbgen.AttributesDataTypeDATE:        true,
-	dbgen.AttributesDataTypeDATETIME:    true,
-	dbgen.AttributesDataTypeSELECT:      true,
-	dbgen.AttributesDataTypeMULTISELECT: true,
+	dbgen.AttributesDataTypeTEXT:          true,
+	dbgen.AttributesDataTypeTEXTAREA:      true,
+	dbgen.AttributesDataTypeNUMBER:        true,
+	dbgen.AttributesDataTypeDECIMAL:       true,
+	dbgen.AttributesDataTypeBOOLEAN:       true,
+	dbgen.AttributesDataTypeDATE:          true,
+	dbgen.AttributesDataTypeDATETIME:      true,
+	dbgen.AttributesDataTypeSELECT:        true,
+	dbgen.AttributesDataTypeMULTISELECT:   true,
+	dbgen.AttributesDataTypeCASCADESELECT: true,
 }
 
 type Service struct {
@@ -43,7 +46,6 @@ func NewService(q dbgen.Querier, rec *audit.Recorder) *Service {
 	return &Service{q: q, rec: rec}
 }
 
-// record ghi audit; actor lấy từ claims trong ctx (handler catalog không truyền claims).
 func (s *Service) record(ctx context.Context, action, entity, entityID string, detail any) {
 	if s.rec == nil {
 		return
@@ -106,6 +108,17 @@ func (s *Service) CreateAttribute(ctx context.Context, in AttributeInput) (Attri
 		var opts []string
 		if err := json.Unmarshal(in.Options, &opts); err != nil || len(opts) == 0 {
 			return AttributeResponse{}, ErrBadOptions
+		}
+	}
+	if dt == dbgen.AttributesDataTypeCASCADESELECT {
+		var tree map[string][]string
+		if err := json.Unmarshal(in.Options, &tree); err != nil || len(tree) == 0 {
+			return AttributeResponse{}, ErrBadCascadeOptions
+		}
+		for _, children := range tree {
+			if len(children) == 0 {
+				return AttributeResponse{}, ErrBadCascadeOptions
+			}
 		}
 	}
 	if _, err := s.q.GetAttributeByCode(ctx, in.Code); err == nil {

@@ -159,7 +159,7 @@ func seedAdminUser(q dbgen.Querier, password string, log *slog.Logger) error {
 	if err := q.CreateUser(ctx, dbgen.CreateUserParams{
 		ID:           httpkit.NewULID(),
 		Username:     "admin",
-		FullName:     "Administrator",
+		FullName:     "Quản trị viên",
 		PasswordHash: string(hash),
 		Role:         dbgen.UsersRoleAdmin,
 	}); err != nil {

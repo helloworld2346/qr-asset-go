@@ -4,25 +4,25 @@
 INSERT INTO attributes (id, code, name, data_type, options, validation_regex)
 VALUES (?, ?, ?, ?, ?, ?);
 
--- name: GetAttributeByID :one
-SELECT id, code, name, data_type, options, validation_regex, created_at, is_deleted
-FROM attributes
-WHERE id = ? AND is_deleted = 0
-LIMIT 1;
-
--- name: GetAttributeByCode :one
-SELECT id, code, name, data_type, options, validation_regex, created_at, is_deleted
-FROM attributes
-WHERE code = ? AND is_deleted = 0
-LIMIT 1;
-
+-- name: GetAttributeByID :one  
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
+FROM attributes  
+WHERE id = ? AND is_deleted = 0  
+LIMIT 1;  
+  
+-- name: GetAttributeByCode :one  
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
+FROM attributes  
+WHERE code = ? AND is_deleted = 0  
+LIMIT 1;  
+  
 -- name: ListAttributes :many  
-SELECT id, code, name, data_type, options, validation_regex, created_at, is_deleted  
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
 FROM attributes  
 WHERE is_deleted = 0  
   AND (? = '' OR name LIKE ? OR code LIKE ?)  
 ORDER BY code  
-LIMIT ? OFFSET ?;  
+LIMIT ? OFFSET ?;
 
 -- name: CountAttributes :one  
 SELECT COUNT(*) FROM attributes  

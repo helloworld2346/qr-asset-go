@@ -61,15 +61,16 @@ func (ns NullAssetsStatus) Value() (driver.Value, error) {
 type AttributesDataType string
 
 const (
-	AttributesDataTypeTEXT        AttributesDataType = "TEXT"
-	AttributesDataTypeTEXTAREA    AttributesDataType = "TEXTAREA"
-	AttributesDataTypeNUMBER      AttributesDataType = "NUMBER"
-	AttributesDataTypeDECIMAL     AttributesDataType = "DECIMAL"
-	AttributesDataTypeBOOLEAN     AttributesDataType = "BOOLEAN"
-	AttributesDataTypeDATE        AttributesDataType = "DATE"
-	AttributesDataTypeDATETIME    AttributesDataType = "DATETIME"
-	AttributesDataTypeSELECT      AttributesDataType = "SELECT"
-	AttributesDataTypeMULTISELECT AttributesDataType = "MULTI_SELECT"
+	AttributesDataTypeTEXT          AttributesDataType = "TEXT"
+	AttributesDataTypeTEXTAREA      AttributesDataType = "TEXTAREA"
+	AttributesDataTypeNUMBER        AttributesDataType = "NUMBER"
+	AttributesDataTypeDECIMAL       AttributesDataType = "DECIMAL"
+	AttributesDataTypeBOOLEAN       AttributesDataType = "BOOLEAN"
+	AttributesDataTypeDATE          AttributesDataType = "DATE"
+	AttributesDataTypeDATETIME      AttributesDataType = "DATETIME"
+	AttributesDataTypeSELECT        AttributesDataType = "SELECT"
+	AttributesDataTypeMULTISELECT   AttributesDataType = "MULTI_SELECT"
+	AttributesDataTypeCASCADESELECT AttributesDataType = "CASCADE_SELECT"
 )
 
 func (e *AttributesDataType) Scan(src interface{}) error {
@@ -275,11 +276,11 @@ type Attribute struct {
 	ID              string             `json:"id"`
 	Code            string             `json:"code"`
 	Name            string             `json:"name"`
-	DataType        AttributesDataType `json:"data_type"`
 	Options         *json.RawMessage   `json:"options"`
 	ValidationRegex sql.NullString     `json:"validation_regex"`
 	CreatedAt       time.Time          `json:"created_at"`
 	IsDeleted       bool               `json:"is_deleted"`
+	DataType        AttributesDataType `json:"data_type"`
 }
 
 type AuditLog struct {

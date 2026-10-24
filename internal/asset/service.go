@@ -33,7 +33,6 @@ func NewService(q dbgen.Querier, rec *audit.Recorder) *Service {
 	return &Service{q: q, rec: rec}
 }
 
-// record ghi audit cho domain asset; actor lấy từ claims của caller.
 func (s *Service) record(actor, action, entityID string, detail any) {
 	if s.rec == nil {
 		return
@@ -182,6 +181,7 @@ type schemaAttr struct {
 	dataType dbgen.AttributesDataType
 	required bool
 	options  map[string]bool
+	cascade  map[string]map[string]bool
 	regex    *regexp.Regexp
 }
 
@@ -197,11 +197,25 @@ func (s *Service) loadSchema(ctx context.Context, categoryID string) ([]schemaAt
 	for _, r := range rows {
 		sa := schemaAttr{code: r.Code, dataType: r.DataType, required: r.IsRequired}
 		if r.Options != nil {
-			var opts []string
-			if json.Unmarshal(*r.Options, &opts) == nil {
-				sa.options = map[string]bool{}
-				for _, o := range opts {
-					sa.options[o] = true
+			if r.DataType == dbgen.AttributesDataTypeCASCADESELECT {
+				var tree map[string][]string
+				if json.Unmarshal(*r.Options, &tree) == nil {
+					sa.cascade = map[string]map[string]bool{}
+					for parent, children := range tree {
+						set := map[string]bool{}
+						for _, c := range children {
+							set[c] = true
+						}
+						sa.cascade[parent] = set
+					}
+				}
+			} else {
+				var opts []string
+				if json.Unmarshal(*r.Options, &opts) == nil {
+					sa.options = map[string]bool{}
+					for _, o := range opts {
+						sa.options[o] = true
+					}
 				}
 			}
 		}
@@ -306,6 +320,25 @@ func validateValue(sa schemaAttr, v any) string {
 			s, ok := item.(string)
 			if !ok || (len(sa.options) > 0 && !sa.options[s]) {
 				return "must contain only defined options"
+			}
+		}
+	case dbgen.AttributesDataTypeCASCADESELECT:
+		m, ok := v.(map[string]any)
+		if !ok {
+			return "must be an object {parent, child}"
+		}
+		parent, ok1 := m["parent"].(string)
+		child, ok2 := m["child"].(string)
+		if !ok1 || !ok2 || parent == "" || child == "" {
+			return "must contain string parent and child"
+		}
+		if len(sa.cascade) > 0 {
+			children, exists := sa.cascade[parent]
+			if !exists {
+				return "parent is not a defined option"
+			}
+			if !children[child] {
+				return "child does not belong to the selected parent"
 			}
 		}
 	}
