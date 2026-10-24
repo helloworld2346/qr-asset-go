@@ -5,9 +5,9 @@ APP_NAME   := qr-asset
 MIGRATE_DSN := mysql://$(DB_DSN)
 DB_CONTAINER := qr-mysql
 
-.PHONY: help dev run build build-windows build-linux \
-        db-up db-down db-reset migrate-up migrate-down migrate-create \
-        seed-admin sqlc test lint tidy clean
+.PHONY: help dev run build build-windows build-linux \  
+        db-up db-down db-reset migrate-up migrate-down migrate-create \  
+        seed-admin sqlc test lint tidy clean fmt vet check
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -82,3 +82,14 @@ tidy:
 clean:
 	rm -f $(APP_NAME) $(APP_NAME).exe $(APP_NAME)-linux
 	rm -rf tmp
+
+fmt: 
+	gofmt -w ./...  
+  
+vet:
+	go vet ./...  
+  
+check: 
+	$(MAKE) fmt  
+	$(MAKE) build  
+	$(MAKE) vet

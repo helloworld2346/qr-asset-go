@@ -65,18 +65,19 @@ type StatusChangeInput struct {
 }
 
 type AssetResponse struct {
-	ID             string         `json:"id"`
-	Code           string         `json:"code"`
-	Name           string         `json:"name"`
-	CategoryID     string         `json:"category_id"`
-	CategoryName   string         `json:"category_name,omitempty"`
-	DepartmentID   string         `json:"department_id"`
-	DepartmentName string         `json:"department_name,omitempty"`
-	Attributes     map[string]any `json:"attributes,omitempty"`
-	Status         string         `json:"status"`
-	IsPrinted      bool           `json:"is_printed"`
-	CreatedBy      string         `json:"created_by"`
-	CreatedAt      time.Time      `json:"created_at"`
+	ID               string            `json:"id"`
+	Code             string            `json:"code"`
+	Name             string            `json:"name"`
+	CategoryID       string            `json:"category_id"`
+	CategoryName     string            `json:"category_name,omitempty"`
+	DepartmentID     string            `json:"department_id"`
+	DepartmentName   string            `json:"department_name,omitempty"`
+	Attributes       map[string]any    `json:"attributes,omitempty"`
+	AttributesDetail []AttributeDetail `json:"attributes_detail,omitempty"`
+	Status           string            `json:"status"`
+	IsPrinted        bool              `json:"is_printed"`
+	CreatedBy        string            `json:"created_by"`
+	CreatedAt        time.Time         `json:"created_at"`
 }
 
 type HistoryResponse struct {
@@ -95,7 +96,48 @@ type ListResult struct {
 	Total int64           `json:"total"`
 }
 
+type AttributeDetail struct {
+	Code      string `json:"code"`
+	Name      string `json:"name"`
+	DataType  string `json:"data_type"`
+	Value     any    `json:"value"`
+	SortOrder int32  `json:"sort_order"`
+}
+
 // ---------- helpers ----------
+
+func (s *Service) enrichAttributes(ctx context.Context, categoryID string, attrs map[string]any) []AttributeDetail {
+	if len(attrs) == 0 {
+		return nil
+	}
+	rows, err := s.q.ListCategoryAttributes(ctx, categoryID)
+	if err != nil {
+		return nil
+	}
+	out := make([]AttributeDetail, 0, len(attrs))
+	seen := map[string]bool{}
+	for _, r := range rows {
+		v, ok := attrs[r.Code]
+		if !ok {
+			continue
+		}
+		seen[r.Code] = true
+		out = append(out, AttributeDetail{
+			Code: r.Code, Name: r.Name, DataType: string(r.DataType),
+			Value: v, SortOrder: r.SortOrder,
+		})
+	}
+
+	for code, v := range attrs {
+		if seen[code] {
+			continue
+		}
+		out = append(out, AttributeDetail{
+			Code: code, Name: code, DataType: "", Value: v, SortOrder: 1 << 30,
+		})
+	}
+	return out
+}
 
 func toResponse(a dbgen.Asset, catName, deptName string) AssetResponse {
 	r := AssetResponse{
@@ -380,11 +422,11 @@ func (s *Service) Create(ctx context.Context, c httpkit.Claims, in AssetInput) (
 	s.record(c.UserID, "asset.create", id, map[string]any{
 		"name": in.Name, "code": code, "category_id": in.CategoryID, "department_id": dept,
 	})
-	return toResponse(dbgen.Asset{  
-		ID: id, Code: code, Name: in.Name, CategoryID: in.CategoryID,  
-		DepartmentID: dept, Attributes: ptrRawJSON(in.Attributes),  
-		Status: dbgen.AssetsStatusINSTOCK, CreatedBy: c.UserID, CreatedAt: time.Now(),  
-	}, s.catName(ctx, in.CategoryID), s.deptName(ctx, dept)), nil  
+	return toResponse(dbgen.Asset{
+		ID: id, Code: code, Name: in.Name, CategoryID: in.CategoryID,
+		DepartmentID: dept, Attributes: ptrRawJSON(in.Attributes),
+		Status: dbgen.AssetsStatusINSTOCK, CreatedBy: c.UserID, CreatedAt: time.Now(),
+	}, s.catName(ctx, in.CategoryID), s.deptName(ctx, dept)), nil
 }
 
 type ListFilter struct {
@@ -430,21 +472,21 @@ func (s *Service) List(ctx context.Context, c httpkit.Claims, f ListFilter) (Lis
 	if err != nil {
 		return ListResult{}, err
 	}
-	names := map[string]string{}  
-	deptNames := map[string]string{}  
-	items := make([]AssetResponse, 0, len(rows))  
-	for _, a := range rows {  
-		cn, ok := names[a.CategoryID]  
-		if !ok {  
-			cn = s.catName(ctx, a.CategoryID)  
-			names[a.CategoryID] = cn  
-		}  
-		dn, ok := deptNames[a.DepartmentID]  
-		if !ok {  
-			dn = s.deptName(ctx, a.DepartmentID)  
-			deptNames[a.DepartmentID] = dn  
-		}  
-		items = append(items, toResponse(a, cn, dn))  
+	names := map[string]string{}
+	deptNames := map[string]string{}
+	items := make([]AssetResponse, 0, len(rows))
+	for _, a := range rows {
+		cn, ok := names[a.CategoryID]
+		if !ok {
+			cn = s.catName(ctx, a.CategoryID)
+			names[a.CategoryID] = cn
+		}
+		dn, ok := deptNames[a.DepartmentID]
+		if !ok {
+			dn = s.deptName(ctx, a.DepartmentID)
+			deptNames[a.DepartmentID] = dn
+		}
+		items = append(items, toResponse(a, cn, dn))
 	}
 	return ListResult{Items: items, Page: page, Size: size, Total: total}, nil
 }
@@ -457,8 +499,9 @@ func (s *Service) Get(ctx context.Context, c httpkit.Claims, id string) (AssetRe
 	if d := scopeDept(c); d != "" && a.DepartmentID != d {
 		return AssetResponse{}, ErrAssetNotFound
 	}
-	return toResponse(a, s.catName(ctx, a.CategoryID), s.deptName(ctx, a.DepartmentID)), nil
-
+	r := toResponse(a, s.catName(ctx, a.CategoryID), s.deptName(ctx, a.DepartmentID))
+	r.AttributesDetail = s.enrichAttributes(ctx, a.CategoryID, r.Attributes)
+	return r, nil
 }
 
 func (s *Service) GetByCode(ctx context.Context, c httpkit.Claims, code string) (AssetResponse, error) {
@@ -469,7 +512,9 @@ func (s *Service) GetByCode(ctx context.Context, c httpkit.Claims, code string) 
 	if d := scopeDept(c); d != "" && a.DepartmentID != d {
 		return AssetResponse{}, ErrAssetNotFound
 	}
-	return toResponse(a, s.catName(ctx, a.CategoryID), s.deptName(ctx, a.DepartmentID)), nil
+	r := toResponse(a, s.catName(ctx, a.CategoryID), s.deptName(ctx, a.DepartmentID))
+	r.AttributesDetail = s.enrichAttributes(ctx, a.CategoryID, r.Attributes)
+	return r, nil
 }
 
 func (s *Service) Update(ctx context.Context, c httpkit.Claims, id string, in AssetUpdateInput) (AssetResponse, error) {
@@ -508,7 +553,7 @@ func (s *Service) Update(ctx context.Context, c httpkit.Claims, id string, in As
 	}
 	s.record(c.UserID, "asset.update", id, map[string]any{"name": name, "category_id": cat})
 	updated, _ := s.q.GetAssetByID(ctx, id)
-	return toResponse(updated, s.catName(ctx, updated.CategoryID), s.deptName(ctx, updated.DepartmentID)), nil  
+	return toResponse(updated, s.catName(ctx, updated.CategoryID), s.deptName(ctx, updated.DepartmentID)), nil
 }
 
 func (s *Service) ChangeStatus(ctx context.Context, c httpkit.Claims, id string, in StatusChangeInput) (AssetResponse, error) {
