@@ -25,10 +25,10 @@ import (
 	dbgen "github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/logger"
+	"github.com/helloworld2346/qr-asset-go/internal/print"
 	"github.com/helloworld2346/qr-asset-go/internal/qr"
 	"github.com/helloworld2346/qr-asset-go/internal/scan"
 	"github.com/helloworld2346/qr-asset-go/internal/stats"
-	"github.com/helloworld2346/qr-asset-go/internal/print"
 )
 
 func main() {
