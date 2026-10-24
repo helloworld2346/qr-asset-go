@@ -134,47 +134,100 @@ func (s *Service) Labels(ctx context.Context, c httpkit.Claims, ids []string, pr
 	return buf.Bytes(), nil
 }
 
-func renderPDF(p preset, labels []label) *gofpdf.Fpdf {
-	pdf := gofpdf.New("P", "mm", "A4", "")
-	pdf.AddUTF8FontFromBytes(fontFamily, "", fontRegular)
-	pdf.AddUTF8FontFromBytes(fontFamily, "B", fontBold)
-	pdf.SetMargins(p.marginX, p.marginY, p.marginX)
-	pdf.SetAutoPageBreak(false, 0)
-
-	perPage := p.cols * p.rows
-	for i, lb := range labels {
-		pos := i % perPage
-		if pos == 0 {
-			pdf.AddPage()
-		}
-		col := pos % p.cols
-		row := pos / p.cols
-		x := p.marginX + float64(col)*p.cellW
-		y := p.marginY + float64(row)*p.cellH
-
-		pdf.Rect(x, y, p.cellW, p.cellH, "D")
-
-		imgName := fmt.Sprintf("qr-%d", i)
-		opt := gofpdf.ImageOptions{ImageType: "PNG"}
-		pdf.RegisterImageOptionsReader(imgName, opt, bytes.NewReader(lb.png))
-		pdf.ImageOptions(imgName, x+2, y+(p.cellH-p.qrSize)/2, p.qrSize, p.qrSize, false, opt, 0, "")
-
-		tx := x + p.qrSize + 4
-		tw := p.cellW - p.qrSize - 6
-
-		pdf.SetXY(tx, y+3)
-		pdf.SetFont(fontFamily, "B", 8)
-		pdf.MultiCell(tw, 3.6, lb.name, "", "L", false)
-
-		pdf.SetX(tx)
-		pdf.SetFont(fontFamily, "", 7)
-		pdf.MultiCell(tw, 3.4, lb.dept, "", "L", false)
-
-		pdf.SetX(tx)
-		pdf.SetFont(fontFamily, "B", 8)
-		pdf.MultiCell(tw, 3.6, lb.code, "", "L", false)
-	}
-	return pdf
+func renderPDF(p preset, labels []label) *gofpdf.Fpdf {  
+	pdf := gofpdf.New("P", "mm", "A4", "")  
+	pdf.AddUTF8FontFromBytes(fontFamily, "", fontRegular)  
+	pdf.AddUTF8FontFromBytes(fontFamily, "B", fontBold)  
+	pdf.SetMargins(p.marginX, p.marginY, p.marginX)  
+	pdf.SetAutoPageBreak(false, 0)  
+  
+	const pad = 2.5  
+  
+	// Chiều cao từng dòng và khoảng cách giữa các khối chữ  
+	const (  
+		nameLH = 4.0   // line-height tên tài sản  
+		deptLH = 3.6   // line-height phòng ban  
+		gap1   = 1.2   // tên -> phòng ban  
+		gap2   = 1.6   // phòng ban -> chip  
+		chipH  = 5.5   // chiều cao chip code  
+	)  
+  
+	perPage := p.cols * p.rows  
+	for i, lb := range labels {  
+		pos := i % perPage  
+		if pos == 0 {  
+			pdf.AddPage()  
+		}  
+		col := pos % p.cols  
+		row := pos / p.cols  
+		x := p.marginX + float64(col)*p.cellW  
+		y := p.marginY + float64(row)*p.cellH  
+  
+		// Khung ngoài: bo góc, viền xám nhạt  
+		pdf.SetDrawColor(200, 200, 200)  
+		pdf.SetLineWidth(0.3)  
+		pdf.RoundedRect(x+0.6, y+0.6, p.cellW-1.2, p.cellH-1.2, 2.2, "1234", "D")  
+  
+		// QR căn giữa theo chiều dọc, có viền mảnh  
+		qrX := x + pad  
+		qrY := y + (p.cellH-p.qrSize)/2  
+		imgName := fmt.Sprintf("qr-%d", i)  
+		opt := gofpdf.ImageOptions{ImageType: "PNG"}  
+		pdf.RegisterImageOptionsReader(imgName, opt, bytes.NewReader(lb.png))  
+		pdf.ImageOptions(imgName, qrX, qrY, p.qrSize, p.qrSize, false, opt, 0, "")  
+		pdf.SetDrawColor(225, 225, 225)  
+		pdf.Rect(qrX, qrY, p.qrSize, p.qrSize, "D")  
+  
+		// Đường kẻ dọc phân cách QR và phần chữ  
+		divX := x + pad + p.qrSize + pad  
+		pdf.SetDrawColor(225, 225, 225)  
+		pdf.SetLineWidth(0.2)  
+		pdf.Line(divX, y+pad+1, divX, y+p.cellH-pad-1)  
+  
+		// Vùng chữ  
+		tx := divX + pad  
+		tw := x + p.cellW - pad - tx  
+  
+		// Tính số dòng thực tế của tên (giới hạn 2 dòng) để đo chiều cao khối  
+		pdf.SetFont(fontFamily, "B", 8.5)  
+		nameLines := pdf.SplitText(lb.name, tw)  
+		if len(nameLines) > 2 {  
+			nameLines = nameLines[:2]  
+		}  
+		nameH := float64(len(nameLines)) * nameLH  
+  
+		// Chiều cao cả khối chữ: tên + phòng ban + chip  
+		blockH := nameH + gap1 + deptLH + gap2 + chipH  
+		startY := y + (p.cellH-blockH)/2  
+		if startY < y+pad {  
+			startY = y + pad  
+		}  
+  
+		// Tên tài sản (đậm, đậm màu, tối đa 2 dòng)  
+		pdf.SetXY(tx, startY)  
+		pdf.SetTextColor(33, 37, 41)  
+		pdf.SetFont(fontFamily, "B", 8.5)  
+		pdf.MultiCell(tw, nameLH, strings.Join(nameLines, "\n"), "", "L", false)  
+  
+		// Phòng ban (xám, nhỏ)  
+		pdf.SetXY(tx, startY+nameH+gap1)  
+		pdf.SetTextColor(120, 120, 120)  
+		pdf.SetFont(fontFamily, "", 7)  
+		pdf.MultiCell(tw, deptLH, lb.dept, "", "L", false)  
+  
+		// Chip mã code: nền xám bo góc, chữ đậm căn giữa  
+		chipY := startY + nameH + gap1 + deptLH + gap2  
+		pdf.SetFillColor(240, 241, 243)  
+		pdf.RoundedRect(tx, chipY, tw, chipH, 1.2, "1234", "F")  
+		pdf.SetXY(tx, chipY)  
+		pdf.SetTextColor(20, 20, 20)  
+		pdf.SetFont(fontFamily, "B", 9)  
+		pdf.CellFormat(tw, chipH, lb.code, "", 0, "C", false, 0, "")  
+  
+		// Reset về mặc định cho tem kế tiếp  
+		pdf.SetTextColor(0, 0, 0)  
+	}  
+	return pdf  
 }
 
 func sanitize(s string) string {
