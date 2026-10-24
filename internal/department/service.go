@@ -68,35 +68,35 @@ func (s *Service) GetByID(ctx context.Context, id string) (Response, error) {
 	return toResponse(d), nil
 }
 
-func (s *Service) List(ctx context.Context, page, size int, q string) (ListResult, error) {  
-	if page < 1 {  
-		page = 1  
-	}  
-	if size < 1 || size > 200 {  
-		size = 20  
-	}  
-	like := ""  
-	if q != "" {  
-		like = "%" + q + "%"  
-	}  
-	total, err := s.q.CountDepartments(ctx, dbgen.CountDepartmentsParams{  
-		Column1: q, Name: like, Code: like,  
-	})  
-	if err != nil {  
-		return ListResult{}, err  
-	}  
-	rows, err := s.q.ListDepartments(ctx, dbgen.ListDepartmentsParams{  
-		Column1: q, Name: like, Code: like,  
-		Limit: int32(size), Offset: int32((page - 1) * size),  
-	})  
-	if err != nil {  
-		return ListResult{}, err  
-	}  
-	items := make([]Response, 0, len(rows))  
-	for _, d := range rows {  
-		items = append(items, toResponse(d))  
-	}  
-	return ListResult{Items: items, Page: page, Size: size, Total: total}, nil  
+func (s *Service) List(ctx context.Context, page, size int, q string) (ListResult, error) {
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 || size > 200 {
+		size = 20
+	}
+	like := ""
+	if q != "" {
+		like = "%" + q + "%"
+	}
+	total, err := s.q.CountDepartments(ctx, dbgen.CountDepartmentsParams{
+		Column1: q, Name: like, Code: like,
+	})
+	if err != nil {
+		return ListResult{}, err
+	}
+	rows, err := s.q.ListDepartments(ctx, dbgen.ListDepartmentsParams{
+		Column1: q, Name: like, Code: like,
+		Limit: int32(size), Offset: int32((page - 1) * size),
+	})
+	if err != nil {
+		return ListResult{}, err
+	}
+	items := make([]Response, 0, len(rows))
+	for _, d := range rows {
+		items = append(items, toResponse(d))
+	}
+	return ListResult{Items: items, Page: page, Size: size, Total: total}, nil
 }
 
 func (s *Service) Update(ctx context.Context, id string, in UpsertInput) (Response, error) {

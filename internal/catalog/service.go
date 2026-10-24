@@ -11,26 +11,26 @@ import (
 )
 
 var (
-	ErrAttributeExists    = httpkit.New(409, "ATTRIBUTE_EXISTS", "attribute code already exists")
-	ErrAttributeNotFound  = httpkit.New(404, "ATTRIBUTE_NOT_FOUND", "attribute not found")
-	ErrAttributeInUse     = httpkit.New(409, "ATTRIBUTE_IN_USE", "attribute is used by categories")
-	ErrCategoryExists     = httpkit.New(409, "CATEGORY_EXISTS", "category code already exists")
-	ErrCategoryNotFound   = httpkit.New(404, "CATEGORY_NOT_FOUND", "category not found")
-	ErrCategoryInUse      = httpkit.New(409, "CATEGORY_IN_USE", "category still has assets")
-	ErrBadDataType        = httpkit.New(422, "INVALID_DATA_TYPE", "invalid data_type")
-	ErrBadOptions         = httpkit.New(422, "INVALID_OPTIONS", "options must be a JSON array of strings for SELECT/MULTI_SELECT")
+	ErrAttributeExists   = httpkit.New(409, "ATTRIBUTE_EXISTS", "attribute code already exists")
+	ErrAttributeNotFound = httpkit.New(404, "ATTRIBUTE_NOT_FOUND", "attribute not found")
+	ErrAttributeInUse    = httpkit.New(409, "ATTRIBUTE_IN_USE", "attribute is used by categories")
+	ErrCategoryExists    = httpkit.New(409, "CATEGORY_EXISTS", "category code already exists")
+	ErrCategoryNotFound  = httpkit.New(404, "CATEGORY_NOT_FOUND", "category not found")
+	ErrCategoryInUse     = httpkit.New(409, "CATEGORY_IN_USE", "category still has assets")
+	ErrBadDataType       = httpkit.New(422, "INVALID_DATA_TYPE", "invalid data_type")
+	ErrBadOptions        = httpkit.New(422, "INVALID_OPTIONS", "options must be a JSON array of strings for SELECT/MULTI_SELECT")
 )
 
 var validDataTypes = map[dbgen.AttributesDataType]bool{
-	dbgen.AttributesDataTypeTEXT:         true,
-	dbgen.AttributesDataTypeTEXTAREA:     true,
-	dbgen.AttributesDataTypeNUMBER:       true,
-	dbgen.AttributesDataTypeDECIMAL:      true,
-	dbgen.AttributesDataTypeBOOLEAN:      true,
-	dbgen.AttributesDataTypeDATE:         true,
-	dbgen.AttributesDataTypeDATETIME:     true,
-	dbgen.AttributesDataTypeSELECT:       true,
-	dbgen.AttributesDataTypeMULTISELECT:  true,
+	dbgen.AttributesDataTypeTEXT:        true,
+	dbgen.AttributesDataTypeTEXTAREA:    true,
+	dbgen.AttributesDataTypeNUMBER:      true,
+	dbgen.AttributesDataTypeDECIMAL:     true,
+	dbgen.AttributesDataTypeBOOLEAN:     true,
+	dbgen.AttributesDataTypeDATE:        true,
+	dbgen.AttributesDataTypeDATETIME:    true,
+	dbgen.AttributesDataTypeSELECT:      true,
+	dbgen.AttributesDataTypeMULTISELECT: true,
 }
 
 type Service struct {
@@ -110,27 +110,27 @@ func (s *Service) CreateAttribute(ctx context.Context, in AttributeInput) (Attri
 	return attrToResponse(a), nil
 }
 
-func (s *Service) ListAttributes(ctx context.Context, page, size int, q string) (ListResult[AttributeResponse], error) {  
-	page, size = normalizePage(page, size)  
-	like := likePattern(q)  
-	total, err := s.q.CountAttributes(ctx, dbgen.CountAttributesParams{  
-		Column1: q, Name: like, Code: like,  
-	})  
-	if err != nil {  
-		return ListResult[AttributeResponse]{}, err  
-	}  
-	rows, err := s.q.ListAttributes(ctx, dbgen.ListAttributesParams{  
-		Column1: q, Name: like, Code: like,  
-		Limit: int32(size), Offset: int32((page - 1) * size),  
-	})  
-	if err != nil {  
-		return ListResult[AttributeResponse]{}, err  
-	}  
-	items := make([]AttributeResponse, 0, len(rows))  
-	for _, a := range rows {  
-		items = append(items, attrToResponse(a))  
-	}  
-	return ListResult[AttributeResponse]{Items: items, Page: page, Size: size, Total: total}, nil  
+func (s *Service) ListAttributes(ctx context.Context, page, size int, q string) (ListResult[AttributeResponse], error) {
+	page, size = normalizePage(page, size)
+	like := likePattern(q)
+	total, err := s.q.CountAttributes(ctx, dbgen.CountAttributesParams{
+		Column1: q, Name: like, Code: like,
+	})
+	if err != nil {
+		return ListResult[AttributeResponse]{}, err
+	}
+	rows, err := s.q.ListAttributes(ctx, dbgen.ListAttributesParams{
+		Column1: q, Name: like, Code: like,
+		Limit: int32(size), Offset: int32((page - 1) * size),
+	})
+	if err != nil {
+		return ListResult[AttributeResponse]{}, err
+	}
+	items := make([]AttributeResponse, 0, len(rows))
+	for _, a := range rows {
+		items = append(items, attrToResponse(a))
+	}
+	return ListResult[AttributeResponse]{Items: items, Page: page, Size: size, Total: total}, nil
 }
 
 func (s *Service) DeleteAttribute(ctx context.Context, id string) error {
@@ -150,27 +150,27 @@ type CategoryInput struct {
 	Code string `json:"code" validate:"required"`
 }
 
-type CategoryResponse struct {  
-	ID             string                  `json:"id"`  
-	Name           string                  `json:"name"`  
-	Code           string                  `json:"code"`  
-	AttributeCount int64                   `json:"attribute_count"`  
-	Attributes     []CategoryAttributeView `json:"attributes,omitempty"`  
+type CategoryResponse struct {
+	ID             string                  `json:"id"`
+	Name           string                  `json:"name"`
+	Code           string                  `json:"code"`
+	AttributeCount int64                   `json:"attribute_count"`
+	Attributes     []CategoryAttributeView `json:"attributes,omitempty"`
 }
 
 type CategoryAttributeView struct {
-	AttributeID   string          `json:"attribute_id"`
-	Code          string          `json:"code"`
-	Name          string          `json:"name"`
-	DataType      string          `json:"data_type"`
-	Options       json.RawMessage `json:"options,omitempty"`
-	IsRequired    bool            `json:"is_required"`
-	DefaultValue  string          `json:"default_value,omitempty"`
-	SortOrder     int32           `json:"sort_order"`
+	AttributeID  string          `json:"attribute_id"`
+	Code         string          `json:"code"`
+	Name         string          `json:"name"`
+	DataType     string          `json:"data_type"`
+	Options      json.RawMessage `json:"options,omitempty"`
+	IsRequired   bool            `json:"is_required"`
+	DefaultValue string          `json:"default_value,omitempty"`
+	SortOrder    int32           `json:"sort_order"`
 }
 
-func catToResponse(c dbgen.Category, count int64, attrs []CategoryAttributeView) CategoryResponse {  
-	return CategoryResponse{ID: c.ID, Name: c.Name, Code: c.Code, AttributeCount: count, Attributes: attrs}  
+func catToResponse(c dbgen.Category, count int64, attrs []CategoryAttributeView) CategoryResponse {
+	return CategoryResponse{ID: c.ID, Name: c.Name, Code: c.Code, AttributeCount: count, Attributes: attrs}
 }
 
 func (s *Service) CreateCategory(ctx context.Context, in CategoryInput) (CategoryResponse, error) {
@@ -200,29 +200,29 @@ func (s *Service) GetCategoryDetail(ctx context.Context, id string) (CategoryRes
 	return catToResponse(c, int64(len(attrs)), attrs), nil
 }
 
-func (s *Service) ListCategories(ctx context.Context, page, size int, q string) (ListResult[CategoryResponse], error) {  
-	page, size = normalizePage(page, size)  
-	like := likePattern(q)  
-	total, err := s.q.CountCategories(ctx, dbgen.CountCategoriesParams{  
-		Column1: q, Name: like, Code: like,  
-	})  
-	if err != nil {  
-		return ListResult[CategoryResponse]{}, err  
-	}  
-	rows, err := s.q.ListCategories(ctx, dbgen.ListCategoriesParams{  
-		Column1: q, Name: like, Code: like,  
-		Limit: int32(size), Offset: int32((page - 1) * size),  
-	})  
-	if err != nil {  
-		return ListResult[CategoryResponse]{}, err  
-	}  
-	items := make([]CategoryResponse, 0, len(rows))  
-	for _, c := range rows {  
-		items = append(items, CategoryResponse{  
-			ID: c.ID, Name: c.Name, Code: c.Code, AttributeCount: c.AttributeCount,  
-		})  
-	}  
-	return ListResult[CategoryResponse]{Items: items, Page: page, Size: size, Total: total}, nil  
+func (s *Service) ListCategories(ctx context.Context, page, size int, q string) (ListResult[CategoryResponse], error) {
+	page, size = normalizePage(page, size)
+	like := likePattern(q)
+	total, err := s.q.CountCategories(ctx, dbgen.CountCategoriesParams{
+		Column1: q, Name: like, Code: like,
+	})
+	if err != nil {
+		return ListResult[CategoryResponse]{}, err
+	}
+	rows, err := s.q.ListCategories(ctx, dbgen.ListCategoriesParams{
+		Column1: q, Name: like, Code: like,
+		Limit: int32(size), Offset: int32((page - 1) * size),
+	})
+	if err != nil {
+		return ListResult[CategoryResponse]{}, err
+	}
+	items := make([]CategoryResponse, 0, len(rows))
+	for _, c := range rows {
+		items = append(items, CategoryResponse{
+			ID: c.ID, Name: c.Name, Code: c.Code, AttributeCount: c.AttributeCount,
+		})
+	}
+	return ListResult[CategoryResponse]{Items: items, Page: page, Size: size, Total: total}, nil
 }
 
 func (s *Service) UpdateCategory(ctx context.Context, id string, in CategoryInput) (CategoryResponse, error) {
@@ -267,11 +267,11 @@ func (s *Service) AssignAttribute(ctx context.Context, categoryID string, in Ass
 		return CategoryResponse{}, ErrAttributeNotFound
 	}
 	err := s.q.UpsertCategoryAttribute(ctx, dbgen.UpsertCategoryAttributeParams{
-		CategoryID:    categoryID,
-		AttributeID:   in.AttributeID,
-		IsRequired:    in.IsRequired,
-		DefaultValue:  sql.NullString{String: in.DefaultValue, Valid: in.DefaultValue != ""},
-		SortOrder:     in.SortOrder,
+		CategoryID:   categoryID,
+		AttributeID:  in.AttributeID,
+		IsRequired:   in.IsRequired,
+		DefaultValue: sql.NullString{String: in.DefaultValue, Valid: in.DefaultValue != ""},
+		SortOrder:    in.SortOrder,
 	})
 	if err != nil {
 		return CategoryResponse{}, err
@@ -333,9 +333,9 @@ func normalizePage(page, size int) (int, int) {
 	return page, size
 }
 
-func likePattern(q string) string {  
-	if q == "" {  
-		return ""  
-	}  
-	return "%" + q + "%"  
+func likePattern(q string) string {
+	if q == "" {
+		return ""
+	}
+	return "%" + q + "%"
 }

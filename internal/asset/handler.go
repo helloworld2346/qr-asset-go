@@ -17,7 +17,7 @@ func (h *Handler) Register(r chi.Router) {
 	r.Post("/assets", h.create)
 	r.Get("/assets", h.list)
 	r.Get("/assets/lookup/{code}", h.getByCode)
-	r.Post("/assets/mark-printed", h.markPrinted)  
+	r.Post("/assets/mark-printed", h.markPrinted)
 	r.Get("/assets/{id}", h.get)
 	r.Get("/assets/{id}/history", h.history)
 	r.Put("/assets/{id}", h.update)
@@ -94,23 +94,23 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	httpkit.JSON(w, http.StatusOK, res)
 }
 
-func (h *Handler) markPrinted(w http.ResponseWriter, r *http.Request) {  
-	c, ok := claims(w, r)  
-	if !ok {  
-		return  
-	}  
-	var in struct {  
-		IDs []string `json:"ids"`  
-	}  
-	if !decodeBody(w, r, &in) {  
-		return  
-	}  
-	n, err := h.svc.MarkPrinted(r.Context(), c, in.IDs)  
-	if err != nil {  
-		httpkit.Error(w, err)  
-		return  
-	}  
-	httpkit.JSON(w, http.StatusOK, map[string]int{"marked": n})  
+func (h *Handler) markPrinted(w http.ResponseWriter, r *http.Request) {
+	c, ok := claims(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		IDs []string `json:"ids"`
+	}
+	if !decodeBody(w, r, &in) {
+		return
+	}
+	n, err := h.svc.MarkPrinted(r.Context(), c, in.IDs)
+	if err != nil {
+		httpkit.Error(w, err)
+		return
+	}
+	httpkit.JSON(w, http.StatusOK, map[string]int{"marked": n})
 }
 
 func (h *Handler) getByCode(w http.ResponseWriter, r *http.Request) {

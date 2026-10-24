@@ -14,13 +14,13 @@ import (
 )
 
 var (
-	ErrAssetNotFound     = httpkit.ErrNotFound.With("ASSET_NOT_FOUND", "asset not found")
-	ErrCategoryNotFound  = httpkit.ErrNotFound.With("CATEGORY_NOT_FOUND", "category not found")
+	ErrAssetNotFound      = httpkit.ErrNotFound.With("ASSET_NOT_FOUND", "asset not found")
+	ErrCategoryNotFound   = httpkit.ErrNotFound.With("CATEGORY_NOT_FOUND", "category not found")
 	ErrDepartmentNotFound = httpkit.ErrNotFound.With("DEPARTMENT_NOT_FOUND", "department not found")
-	ErrBadAttributes     = httpkit.ErrBadRequest.With("INVALID_ATTRIBUTES", "attributes do not match category schema")
-	ErrBadTransition     = httpkit.ErrBadRequest.With("INVALID_STATUS_TRANSITION", "status transition not allowed")
-	ErrLiquidationAdmin  = httpkit.ErrForbidden.With("FORBIDDEN", "only admin can approve liquidation")
-	ErrNameInUse         = httpkit.ErrConflict.With("ASSET_NAME_EXISTS", "asset name already exists in this category")
+	ErrBadAttributes      = httpkit.ErrBadRequest.With("INVALID_ATTRIBUTES", "attributes do not match category schema")
+	ErrBadTransition      = httpkit.ErrBadRequest.With("INVALID_STATUS_TRANSITION", "status transition not allowed")
+	ErrLiquidationAdmin   = httpkit.ErrForbidden.With("FORBIDDEN", "only admin can approve liquidation")
+	ErrNameInUse          = httpkit.ErrConflict.With("ASSET_NAME_EXISTS", "asset name already exists in this category")
 )
 
 type Service struct{ q dbgen.Querier }
@@ -48,17 +48,17 @@ type StatusChangeInput struct {
 }
 
 type AssetResponse struct {
-	ID           string            `json:"id"`
-	Code         string            `json:"code"`
-	Name         string            `json:"name"`
-	CategoryID   string            `json:"category_id"`
-	CategoryName string            `json:"category_name,omitempty"`
-	DepartmentID string            `json:"department_id"`
-	Attributes   map[string]any    `json:"attributes,omitempty"`
-	Status       string            `json:"status"`
-	IsPrinted    bool              `json:"is_printed"`
-	CreatedBy    string            `json:"created_by"`
-	CreatedAt    time.Time         `json:"created_at"`
+	ID           string         `json:"id"`
+	Code         string         `json:"code"`
+	Name         string         `json:"name"`
+	CategoryID   string         `json:"category_id"`
+	CategoryName string         `json:"category_name,omitempty"`
+	DepartmentID string         `json:"department_id"`
+	Attributes   map[string]any `json:"attributes,omitempty"`
+	Status       string         `json:"status"`
+	IsPrinted    bool           `json:"is_printed"`
+	CreatedBy    string         `json:"created_by"`
+	CreatedAt    time.Time      `json:"created_at"`
 }
 
 type HistoryResponse struct {
@@ -110,11 +110,11 @@ func newCode() (string, error) {
 // ---------- attribute schema validation ----------
 
 type schemaAttr struct {
-	code      string
-	dataType  dbgen.AttributesDataType
-	required  bool
-	options   map[string]bool
-	regex     *regexp.Regexp
+	code     string
+	dataType dbgen.AttributesDataType
+	required bool
+	options  map[string]bool
+	regex    *regexp.Regexp
 }
 
 func (s *Service) loadSchema(ctx context.Context, categoryID string) ([]schemaAttr, error) {
@@ -290,22 +290,22 @@ func scopeDept(c httpkit.Claims) string {
 	return c.DepartmentID
 }
 
-func (s *Service) MarkPrinted(ctx context.Context, c httpkit.Claims, ids []string) (int, error) {  
-	n := 0  
-	for _, id := range ids {  
-		a, err := s.q.GetAssetByID(ctx, id)  
-		if err != nil {  
-			continue  
-		}  
-		if d := scopeDept(c); d != "" && a.DepartmentID != d {  
-			continue  
-		}  
-		if err := s.q.MarkAssetPrinted(ctx, id); err != nil {  
-			return n, err  
-		}  
-		n++  
-	}  
-	return n, nil  
+func (s *Service) MarkPrinted(ctx context.Context, c httpkit.Claims, ids []string) (int, error) {
+	n := 0
+	for _, id := range ids {
+		a, err := s.q.GetAssetByID(ctx, id)
+		if err != nil {
+			continue
+		}
+		if d := scopeDept(c); d != "" && a.DepartmentID != d {
+			continue
+		}
+		if err := s.q.MarkAssetPrinted(ctx, id); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
 }
 
 func (s *Service) Create(ctx context.Context, c httpkit.Claims, in AssetInput) (AssetResponse, error) {
@@ -545,4 +545,3 @@ func ptrRawJSON(r json.RawMessage) *json.RawMessage {
 	rm := json.RawMessage(cp)
 	return &rm
 }
-
