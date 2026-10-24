@@ -3,6 +3,7 @@ package print
 import (
 	"bytes"
 	"context"
+	_ "embed"
 	"fmt"
 	"strings"
 
@@ -13,6 +14,14 @@ import (
 	dbgen "github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
 )
+
+//go:embed fonts/DejaVuSans.ttf
+var fontRegular []byte
+
+//go:embed fonts/DejaVuSans-Bold.ttf
+var fontBold []byte
+
+const fontFamily = "DejaVu"
 
 var ErrNoAssets = httpkit.ErrBadRequest.With("NO_PRINTABLE_ASSETS", "no printable assets in scope")
 
@@ -64,8 +73,6 @@ type label struct {
 	png  []byte
 }
 
-// Labels sinh PDF lưới tem QR cho các asset trong ids (lọc theo scope phòng ban
-// với non-admin). Ghi audit async sau khi render thành công.
 func (s *Service) Labels(ctx context.Context, c httpkit.Claims, ids []string, presetName string) ([]byte, error) {
 	p, ok := presets[presetName]
 	if !ok {
@@ -129,9 +136,10 @@ func (s *Service) Labels(ctx context.Context, c httpkit.Claims, ids []string, pr
 
 func renderPDF(p preset, labels []label) *gofpdf.Fpdf {
 	pdf := gofpdf.New("P", "mm", "A4", "")
+	pdf.AddUTF8FontFromBytes(fontFamily, "", fontRegular)
+	pdf.AddUTF8FontFromBytes(fontFamily, "B", fontBold)
 	pdf.SetMargins(p.marginX, p.marginY, p.marginX)
 	pdf.SetAutoPageBreak(false, 0)
-	tr := pdf.UnicodeTranslatorFromDescriptor("") // cp1252
 
 	perPage := p.cols * p.rows
 	for i, lb := range labels {
@@ -155,15 +163,15 @@ func renderPDF(p preset, labels []label) *gofpdf.Fpdf {
 		tw := p.cellW - p.qrSize - 6
 
 		pdf.SetXY(tx, y+3)
-		pdf.SetFont("Helvetica", "B", 8)
-		pdf.MultiCell(tw, 3.6, tr(lb.name), "", "L", false)
+		pdf.SetFont(fontFamily, "B", 8)
+		pdf.MultiCell(tw, 3.6, lb.name, "", "L", false)
 
 		pdf.SetX(tx)
-		pdf.SetFont("Helvetica", "", 7)
-		pdf.MultiCell(tw, 3.4, tr(lb.dept), "", "L", false)
+		pdf.SetFont(fontFamily, "", 7)
+		pdf.MultiCell(tw, 3.4, lb.dept, "", "L", false)
 
 		pdf.SetX(tx)
-		pdf.SetFont("Helvetica", "B", 8)
+		pdf.SetFont(fontFamily, "B", 8)
 		pdf.MultiCell(tw, 3.6, lb.code, "", "L", false)
 	}
 	return pdf
