@@ -28,6 +28,7 @@ import (
 	"github.com/helloworld2346/qr-asset-go/internal/qr"
 	"github.com/helloworld2346/qr-asset-go/internal/scan"
 	"github.com/helloworld2346/qr-asset-go/internal/stats"
+	"github.com/helloworld2346/qr-asset-go/internal/print"
 )
 
 func main() {
@@ -97,6 +98,7 @@ func main() {
 	assetHandler := asset.NewHandler(asset.NewService(q, auditRec))
 	scanHandler := scan.NewHandler(q)
 	qrHandler := qr.NewHandler(q, cfg.PublicBaseURL, cfg.QRPayload)
+	printHandler := print.NewHandler(print.NewService(q, auditRec, cfg.PublicBaseURL, cfg.QRPayload))
 	invHandler := inventory.NewHandler(inventory.NewService(q, auditRec))
 	statsHandler := stats.NewHandler(stats.NewService(q))
 
@@ -111,6 +113,7 @@ func main() {
 			acctHandler.RegisterUser(r)
 			assetHandler.Register(r)
 			qrHandler.Register(r)
+			printHandler.Register(r)
 			invHandler.Register(r)
 			statsHandler.Register(r)
 
