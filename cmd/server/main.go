@@ -61,9 +61,9 @@ func main() {
 		}
 	}
 
-	issuer := httpkit.NewJWTIssuer(cfg.JWTSignerKey, cfg.AccessTTLMinutes, cfg.RefreshTTLHours)  
-	authSvc := auth.NewService(q, issuer, auditRec)  
-	acctSvc := account.NewService(q, auditRec)  
+	issuer := httpkit.NewJWTIssuer(cfg.JWTSignerKey, cfg.AccessTTLMinutes, cfg.RefreshTTLHours)
+	authSvc := auth.NewService(q, issuer, auditRec)
+	acctSvc := account.NewService(q, auditRec)
 	auditHandler := audit.NewHandler(audit.NewService(q))
 
 	r := chi.NewRouter()
@@ -93,10 +93,10 @@ func main() {
 	authHandler := auth.NewHandler(authSvc)
 	acctHandler := account.NewHandler(acctSvc)
 	deptHandler := department.NewHandler(department.NewService(q))
-	catHandler := catalog.NewHandler(catalog.NewService(q, auditRec))  
-	assetHandler := asset.NewHandler(asset.NewService(q, auditRec))  
-	scanHandler := scan.NewHandler(q)  
-	qrHandler := qr.NewHandler(q, cfg.PublicBaseURL, cfg.QRPayload)  
+	catHandler := catalog.NewHandler(catalog.NewService(q, auditRec))
+	assetHandler := asset.NewHandler(asset.NewService(q, auditRec))
+	scanHandler := scan.NewHandler(q)
+	qrHandler := qr.NewHandler(q, cfg.PublicBaseURL, cfg.QRPayload)
 	invHandler := inventory.NewHandler(inventory.NewService(q, auditRec))
 	statsHandler := stats.NewHandler(stats.NewService(q))
 

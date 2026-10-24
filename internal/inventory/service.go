@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/helloworld2346/qr-asset-go/internal/audit"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
-	"github.com/helloworld2346/qr-asset-go/internal/audit"
 )
 
 var (
@@ -20,10 +20,10 @@ var (
 	ErrScopeForbidden  = httpkit.ErrForbidden.With("FORBIDDEN", "cannot open session for this scope")
 )
 
-type Service struct {  
-	q   dbgen.Querier  
-	rec *audit.Recorder  
-}  
+type Service struct {
+	q   dbgen.Querier
+	rec *audit.Recorder
+}
 
 // ---------- DTO ----------
 
@@ -113,18 +113,18 @@ func checkScopeAccess(c httpkit.Claims, scopeType, scopeID string) error {
 
 // ---------- business ----------
 
-func NewService(q dbgen.Querier, rec *audit.Recorder) *Service {  
-	return &Service{q: q, rec: rec}  
-}  
-  
-func (s *Service) record(actor, action, entityID string, detail any) {  
-	if s.rec == nil {  
-		return  
-	}  
-	s.rec.Record(audit.Entry{  
-		ActorID: actor, Action: action,  
-		Entity: "inventory_session", EntityID: entityID, Detail: detail,  
-	})  
+func NewService(q dbgen.Querier, rec *audit.Recorder) *Service {
+	return &Service{q: q, rec: rec}
+}
+
+func (s *Service) record(actor, action, entityID string, detail any) {
+	if s.rec == nil {
+		return
+	}
+	s.rec.Record(audit.Entry{
+		ActorID: actor, Action: action,
+		Entity: "inventory_session", EntityID: entityID, Detail: detail,
+	})
 }
 
 func (s *Service) CreateSession(ctx context.Context, c httpkit.Claims, in SessionInput) (SessionResponse, error) {
@@ -153,8 +153,8 @@ func (s *Service) CreateSession(ctx context.Context, c httpkit.Claims, in Sessio
 	if err != nil {
 		return SessionResponse{}, err
 	}
-	s.record(c.UserID, "inventory.create_session", id, map[string]any{  
-		"name": in.Name, "scope_type": st, "scope_id": in.ScopeID,  
+	s.record(c.UserID, "inventory.create_session", id, map[string]any{
+		"name": in.Name, "scope_type": st, "scope_id": in.ScopeID,
 	})
 	sess, _ := s.q.GetInventorySessionByID(ctx, id)
 	return toSession(sess), nil
@@ -211,10 +211,10 @@ func (s *Service) CloseSession(ctx context.Context, id string) (SessionResponse,
 	if err := s.q.CloseInventorySession(ctx, id); err != nil {
 		return SessionResponse{}, err
 	}
-	actor := ""  
-	if cl := httpkit.ClaimsFrom(ctx); cl != nil {  
-		actor = cl.UserID  
-	}  
+	actor := ""
+	if cl := httpkit.ClaimsFrom(ctx); cl != nil {
+		actor = cl.UserID
+	}
 	s.record(actor, "inventory.close_session", id, nil)
 	sess, _ = s.q.GetInventorySessionByID(ctx, id)
 	return toSession(sess), nil
