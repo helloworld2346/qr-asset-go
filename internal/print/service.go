@@ -11,6 +11,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 
 	"github.com/helloworld2346/qr-asset-go/internal/audit"
+	"github.com/helloworld2346/qr-asset-go/internal/platform/assetstatus"
 	dbgen "github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
 )
@@ -115,7 +116,7 @@ func (s *Service) Labels(ctx context.Context, c httpkit.Claims, ids []string, pr
 				catName = cat.Name
 			}
 			content = fmt.Sprintf("TS|%s|%s|%s|%s|%s",
-				a.Code, sanitize(a.Name), sanitize(catName), sanitize(deptName), a.Status)
+				a.Code, sanitize(a.Name), sanitize(catName), sanitize(deptName), assetstatus.VN(a.Status))
 		} else {
 			content = s.baseURL + "/scan/" + a.Code
 		}

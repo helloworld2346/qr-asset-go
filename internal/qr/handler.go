@@ -6,7 +6,8 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
+	"github.com/helloworld2346/qr-asset-go/internal/platform/assetstatus"
+	dbgen "github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
 	"github.com/skip2/go-qrcode"
 )
@@ -17,8 +18,6 @@ type Handler struct {
 	payload string // "url" or "text"
 }
 
-// NewHandler: payload = "url" → QR chứa link /scan/{code} (cần điện thoại vào
-// được server); payload = "text" → QR chứa thông tin cơ bản xem được offline.
 func NewHandler(q dbgen.Querier, publicBaseURL, payload string) *Handler {
 	if payload != "text" {
 		payload = "url"
@@ -26,7 +25,6 @@ func NewHandler(q dbgen.Querier, publicBaseURL, payload string) *Handler {
 	return &Handler{q: q, baseURL: strings.TrimSuffix(publicBaseURL, "/"), payload: payload}
 }
 
-// Register mounts QR routes — requires auth.
 func (h *Handler) Register(r chi.Router) {
 	r.Get("/assets/{id}/qr.png", h.png)
 }
@@ -56,9 +54,8 @@ func (h *Handler) png(w http.ResponseWriter, r *http.Request) {
 		if d, err := h.q.GetDepartmentByID(r.Context(), a.DepartmentID); err == nil {
 			deptName = d.Name
 		}
-		// code ở vị trí 2 để frontend tách khi quét trong hệ thống
 		content = fmt.Sprintf("TS|%s|%s|%s|%s|%s",
-			a.Code, sanitize(a.Name), sanitize(catName), sanitize(deptName), a.Status)
+			a.Code, sanitize(a.Name), sanitize(catName), sanitize(deptName), assetstatus.VN(a.Status))
 	} else {
 		content = h.baseURL + "/scan/" + a.Code
 	}
@@ -73,7 +70,6 @@ func (h *Handler) png(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(png)
 }
 
-// sanitize bỏ dấu | và xuống dòng khỏi tên để format TS|... không bị vỡ
 func sanitize(s string) string {
 	s = strings.ReplaceAll(s, "|", "/")
 	s = strings.ReplaceAll(s, "\n", " ")

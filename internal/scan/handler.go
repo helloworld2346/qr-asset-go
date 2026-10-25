@@ -5,7 +5,8 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
+	"github.com/helloworld2346/qr-asset-go/internal/platform/assetstatus"
+	dbgen "github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 )
 
 type Handler struct{ q dbgen.Querier }
@@ -63,7 +64,7 @@ func (h *Handler) resolve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := view{
-		Code: a.Code, Name: a.Name, Status: string(a.Status),
+		Code: a.Code, Name: a.Name, Status: assetstatus.VN(a.Status),
 		CreatedAt: a.CreatedAt.Format("02/01/2006"),
 	}
 	if c, err := h.q.GetCategoryByID(r.Context(), a.CategoryID); err == nil {

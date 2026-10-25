@@ -16,23 +16,23 @@ type Handler struct {
 
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
-func (h *Handler) RegisterRead(r chi.Router) {  
-	r.Get("/attributes", h.listAttributes)  
-  
-	r.Get("/categories", h.listCategories)  
-	r.Get("/categories/{id}", h.getCategory)  
-}  
-  
-func (h *Handler) RegisterAdmin(r chi.Router) {  
-	r.Post("/attributes", h.createAttribute)  
-	r.Delete("/attributes/{id}", h.deleteAttribute)  
-  
-	r.Post("/categories", h.createCategory)  
-	r.Put("/categories/{id}", h.updateCategory)  
-	r.Delete("/categories/{id}", h.deleteCategory)  
-  
-	r.Post("/categories/{id}/attributes", h.assignAttribute)  
-	r.Delete("/categories/{id}/attributes/{attributeId}", h.removeAttribute)  
+func (h *Handler) RegisterRead(r chi.Router) {
+	r.Get("/attributes", h.listAttributes)
+
+	r.Get("/categories", h.listCategories)
+	r.Get("/categories/{id}", h.getCategory)
+}
+
+func (h *Handler) RegisterAdmin(r chi.Router) {
+	r.Post("/attributes", h.createAttribute)
+	r.Delete("/attributes/{id}", h.deleteAttribute)
+
+	r.Post("/categories", h.createCategory)
+	r.Put("/categories/{id}", h.updateCategory)
+	r.Delete("/categories/{id}", h.deleteCategory)
+
+	r.Post("/categories/{id}/attributes", h.assignAttribute)
+	r.Delete("/categories/{id}/attributes/{attributeId}", h.removeAttribute)
 }
 
 func queryPageSize(r *http.Request) (int, int) {
