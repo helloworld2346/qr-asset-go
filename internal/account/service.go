@@ -156,8 +156,21 @@ func (s *Service) List(ctx context.Context, page, size int, q string) (ListResul
 		return ListResult{}, err
 	}
 	items := make([]UserResponse, 0, len(rows))
+	deptNames := map[string]string{}
 	for _, u := range rows {
-		items = append(items, toResponse(u))
+		res := toResponse(u)
+		if u.DepartmentID.Valid {
+			id := u.DepartmentID.String
+			name, ok := deptNames[id]
+			if !ok {
+				if d, err := s.q.GetDepartmentByID(ctx, id); err == nil {
+					name = d.Name
+				}
+				deptNames[id] = name
+			}
+			res.DepartmentName = name
+		}
+		items = append(items, res)
 	}
 	return ListResult{Items: items, Page: page, Size: size, Total: total}, nil
 }
