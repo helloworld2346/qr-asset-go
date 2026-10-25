@@ -111,6 +111,7 @@ func main() {
 			authHandler.RegisterProtected(r)
 			acctHandler.RegisterUser(r)
 			assetHandler.RegisterRead(r)
+			catHandler.RegisterRead(r)
 			qrHandler.Register(r)
 			printHandler.Register(r)
 			invHandler.Register(r)
