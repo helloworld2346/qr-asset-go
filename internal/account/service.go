@@ -36,13 +36,14 @@ type UpdateInput struct {
 }
 
 type UserResponse struct {
-	ID           string `json:"id"`
-	Username     string `json:"username"`
-	FullName     string `json:"full_name"`
-	Role         string `json:"role"`
-	DepartmentID string `json:"department_id,omitempty"`
-	IsLocked     bool   `json:"is_locked"`
-	CreatedAt    string `json:"created_at"`
+	ID             string `json:"id"`
+	Username       string `json:"username"`
+	FullName       string `json:"full_name"`
+	Role           string `json:"role"`
+	DepartmentID   string `json:"department_id,omitempty"`
+	DepartmentName string `json:"department_name,omitempty"`
+	IsLocked       bool   `json:"is_locked"`
+	CreatedAt      string `json:"created_at"`
 }
 
 type ListResult struct {
@@ -100,7 +101,13 @@ func (s *Service) GetByID(ctx context.Context, id string) (UserResponse, error) 
 	if err != nil {
 		return UserResponse{}, httpkit.ErrUserNotFound
 	}
-	return toResponse(u), nil
+	res := toResponse(u)
+	if u.DepartmentID.Valid {
+		if d, err := s.q.GetDepartmentByID(ctx, u.DepartmentID.String); err == nil {
+			res.DepartmentName = d.Name
+		}
+	}
+	return res, nil
 }
 
 func (s *Service) Update(ctx context.Context, id string, in UpdateInput) (UserResponse, error) {

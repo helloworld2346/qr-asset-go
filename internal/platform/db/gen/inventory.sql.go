@@ -23,8 +23,10 @@ func (q *Queries) CloseInventorySession(ctx context.Context, id string) error {
 }
 
 const countInventorySessions = `-- name: CountInventorySessions :one
-SELECT COUNT(*) FROM inventory_sessions
-WHERE (? = '' OR scope_type = ?) AND (? = '' OR scope_id = ?)
+SELECT COUNT(*) FROM inventory_sessions  
+WHERE (? = '' OR scope_type = ?)  
+  AND (? = '' OR scope_id = ?)  
+  AND (? = '' OR name LIKE ?)
 `
 
 type CountInventorySessionsParams struct {
@@ -32,6 +34,8 @@ type CountInventorySessionsParams struct {
 	ScopeType InventorySessionsScopeType `json:"scope_type"`
 	Column3   interface{}                `json:"column_3"`
 	ScopeID   string                     `json:"scope_id"`
+	Column5   interface{}                `json:"column_5"`
+	Name      string                     `json:"name"`
 }
 
 func (q *Queries) CountInventorySessions(ctx context.Context, arg CountInventorySessionsParams) (int64, error) {
@@ -40,6 +44,8 @@ func (q *Queries) CountInventorySessions(ctx context.Context, arg CountInventory
 		arg.ScopeType,
 		arg.Column3,
 		arg.ScopeID,
+		arg.Column5,
+		arg.Name,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -188,9 +194,11 @@ func (q *Queries) ListExpectedAssets(ctx context.Context, arg ListExpectedAssets
 }
 
 const listInventorySessions = `-- name: ListInventorySessions :many
-SELECT id, name, scope_type, scope_id, status, started_by, created_at, ended_at, filter_category_id FROM inventory_sessions
-WHERE (? = '' OR scope_type = ?) AND (? = '' OR scope_id = ?)
-ORDER BY created_at DESC, id DESC
+SELECT id, name, scope_type, scope_id, status, started_by, created_at, ended_at, filter_category_id FROM inventory_sessions  
+WHERE (? = '' OR scope_type = ?)  
+  AND (? = '' OR scope_id = ?)  
+  AND (? = '' OR name LIKE ?)  
+ORDER BY created_at DESC, id DESC  
 LIMIT ? OFFSET ?
 `
 
@@ -199,6 +207,8 @@ type ListInventorySessionsParams struct {
 	ScopeType InventorySessionsScopeType `json:"scope_type"`
 	Column3   interface{}                `json:"column_3"`
 	ScopeID   string                     `json:"scope_id"`
+	Column5   interface{}                `json:"column_5"`
+	Name      string                     `json:"name"`
 	Limit     int32                      `json:"limit"`
 	Offset    int32                      `json:"offset"`
 }
@@ -209,6 +219,8 @@ func (q *Queries) ListInventorySessions(ctx context.Context, arg ListInventorySe
 		arg.ScopeType,
 		arg.Column3,
 		arg.ScopeID,
+		arg.Column5,
+		arg.Name,
 		arg.Limit,
 		arg.Offset,
 	)

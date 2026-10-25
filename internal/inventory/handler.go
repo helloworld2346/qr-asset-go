@@ -65,7 +65,7 @@ func (h *Handler) listSessions(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	page, _ := strconv.Atoi(q.Get("page"))
 	size, _ := strconv.Atoi(q.Get("size"))
-	res, err := h.svc.ListSessions(r.Context(), c, q.Get("scope_type"), q.Get("scope_id"), page, size)
+	res, err := h.svc.ListSessions(r.Context(), c, q.Get("scope_type"), q.Get("scope_id"), q.Get("q"), page, size)
 	if err != nil {
 		httpkit.Error(w, err)
 		return

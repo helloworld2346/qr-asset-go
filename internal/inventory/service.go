@@ -184,7 +184,7 @@ func (s *Service) CreateSession(ctx context.Context, c httpkit.Claims, in Sessio
 	return toSession(sess), nil
 }
 
-func (s *Service) ListSessions(ctx context.Context, c httpkit.Claims, scopeType, scopeID string, page, size int) (ListResult, error) {
+func (s *Service) ListSessions(ctx context.Context, c httpkit.Claims, scopeType, scopeID, q string, page, size int) (ListResult, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -194,9 +194,14 @@ func (s *Service) ListSessions(ctx context.Context, c httpkit.Claims, scopeType,
 	if c.Role != "admin" {
 		scopeType, scopeID = "DEPARTMENT", c.DepartmentID
 	}
+	like := ""
+	if q != "" {
+		like = "%" + q + "%"
+	}
 	total, err := s.q.CountInventorySessions(ctx, dbgen.CountInventorySessionsParams{
 		Column1: scopeType, ScopeType: dbgen.InventorySessionsScopeType(scopeType),
 		Column3: scopeID, ScopeID: scopeID,
+		Column5: q, Name: like,
 	})
 	if err != nil {
 		return ListResult{}, err
@@ -204,6 +209,7 @@ func (s *Service) ListSessions(ctx context.Context, c httpkit.Claims, scopeType,
 	rows, err := s.q.ListInventorySessions(ctx, dbgen.ListInventorySessionsParams{
 		Column1: scopeType, ScopeType: dbgen.InventorySessionsScopeType(scopeType),
 		Column3: scopeID, ScopeID: scopeID,
+		Column5: q, Name: like,
 		Limit: int32(size), Offset: int32((page - 1) * size),
 	})
 	if err != nil {

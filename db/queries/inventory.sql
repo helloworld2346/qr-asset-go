@@ -5,14 +5,18 @@ VALUES (?, ?, ?, ?, ?, ?);
 -- name: GetInventorySessionByID :one
 SELECT * FROM inventory_sessions WHERE id = ?;
 
--- name: CountInventorySessions :one
-SELECT COUNT(*) FROM inventory_sessions
-WHERE (? = '' OR scope_type = ?) AND (? = '' OR scope_id = ?);
-
--- name: ListInventorySessions :many
-SELECT * FROM inventory_sessions
-WHERE (? = '' OR scope_type = ?) AND (? = '' OR scope_id = ?)
-ORDER BY created_at DESC, id DESC
+-- name: CountInventorySessions :one  
+SELECT COUNT(*) FROM inventory_sessions  
+WHERE (? = '' OR scope_type = ?)  
+  AND (? = '' OR scope_id = ?)  
+  AND (? = '' OR name LIKE ?);  
+  
+-- name: ListInventorySessions :many  
+SELECT * FROM inventory_sessions  
+WHERE (? = '' OR scope_type = ?)  
+  AND (? = '' OR scope_id = ?)  
+  AND (? = '' OR name LIKE ?)  
+ORDER BY created_at DESC, id DESC  
 LIMIT ? OFFSET ?;
 
 -- name: CloseInventorySession :exec
