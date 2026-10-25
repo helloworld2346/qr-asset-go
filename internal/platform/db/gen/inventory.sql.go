@@ -7,6 +7,7 @@ package dbgen
 
 import (
 	"context"
+	"database/sql"
 	"time"
 )
 
@@ -57,33 +58,33 @@ func (q *Queries) CountSessionScans(ctx context.Context, sessionID string) (int6
 }
 
 const createInventorySession = `-- name: CreateInventorySession :exec
-
-INSERT INTO inventory_sessions (id, name, scope_type, scope_id, started_by)
-VALUES (?, ?, ?, ?, ?)
+INSERT INTO inventory_sessions (id, name, scope_type, scope_id, filter_category_id, started_by)  
+VALUES (?, ?, ?, ?, ?, ?)
 `
 
 type CreateInventorySessionParams struct {
-	ID        string                     `json:"id"`
-	Name      string                     `json:"name"`
-	ScopeType InventorySessionsScopeType `json:"scope_type"`
-	ScopeID   string                     `json:"scope_id"`
-	StartedBy string                     `json:"started_by"`
+	ID               string                     `json:"id"`
+	Name             string                     `json:"name"`
+	ScopeType        InventorySessionsScopeType `json:"scope_type"`
+	ScopeID          string                     `json:"scope_id"`
+	FilterCategoryID sql.NullString             `json:"filter_category_id"`
+	StartedBy        string                     `json:"started_by"`
 }
 
-// Inventory sessions + scans
 func (q *Queries) CreateInventorySession(ctx context.Context, arg CreateInventorySessionParams) error {
 	_, err := q.db.ExecContext(ctx, createInventorySession,
 		arg.ID,
 		arg.Name,
 		arg.ScopeType,
 		arg.ScopeID,
+		arg.FilterCategoryID,
 		arg.StartedBy,
 	)
 	return err
 }
 
 const getInventorySessionByID = `-- name: GetInventorySessionByID :one
-SELECT id, name, scope_type, scope_id, status, started_by, created_at, ended_at FROM inventory_sessions WHERE id = ?
+SELECT id, name, scope_type, scope_id, status, started_by, created_at, ended_at, filter_category_id FROM inventory_sessions WHERE id = ?
 `
 
 func (q *Queries) GetInventorySessionByID(ctx context.Context, id string) (InventorySession, error) {
@@ -98,6 +99,7 @@ func (q *Queries) GetInventorySessionByID(ctx context.Context, id string) (Inven
 		&i.StartedBy,
 		&i.CreatedAt,
 		&i.EndedAt,
+		&i.FilterCategoryID,
 	)
 	return i, err
 }
@@ -127,10 +129,11 @@ func (q *Queries) InsertInventoryScan(ctx context.Context, arg InsertInventorySc
 }
 
 const listExpectedAssets = `-- name: ListExpectedAssets :many
-SELECT id, code, name, status FROM assets
-WHERE is_deleted = 0
-  AND ((? = 'DEPARTMENT' AND department_id = ?)
-    OR (? = 'CATEGORY' AND category_id = ?))
+SELECT id, code, name, status FROM assets  
+WHERE is_deleted = 0  
+  AND ((? = 'DEPARTMENT' AND department_id = ?)  
+    OR (? = 'CATEGORY' AND category_id = ?))  
+  AND (? = '' OR category_id = ?)
 `
 
 type ListExpectedAssetsParams struct {
@@ -138,6 +141,8 @@ type ListExpectedAssetsParams struct {
 	DepartmentID string      `json:"department_id"`
 	Column3      interface{} `json:"column_3"`
 	CategoryID   string      `json:"category_id"`
+	Column5      interface{} `json:"column_5"`
+	CategoryID_2 string      `json:"category_id_2"`
 }
 
 type ListExpectedAssetsRow struct {
@@ -153,6 +158,8 @@ func (q *Queries) ListExpectedAssets(ctx context.Context, arg ListExpectedAssets
 		arg.DepartmentID,
 		arg.Column3,
 		arg.CategoryID,
+		arg.Column5,
+		arg.CategoryID_2,
 	)
 	if err != nil {
 		return nil, err
@@ -181,7 +188,7 @@ func (q *Queries) ListExpectedAssets(ctx context.Context, arg ListExpectedAssets
 }
 
 const listInventorySessions = `-- name: ListInventorySessions :many
-SELECT id, name, scope_type, scope_id, status, started_by, created_at, ended_at FROM inventory_sessions
+SELECT id, name, scope_type, scope_id, status, started_by, created_at, ended_at, filter_category_id FROM inventory_sessions
 WHERE (? = '' OR scope_type = ?) AND (? = '' OR scope_id = ?)
 ORDER BY created_at DESC, id DESC
 LIMIT ? OFFSET ?
@@ -221,6 +228,7 @@ func (q *Queries) ListInventorySessions(ctx context.Context, arg ListInventorySe
 			&i.StartedBy,
 			&i.CreatedAt,
 			&i.EndedAt,
+			&i.FilterCategoryID,
 		); err != nil {
 			return nil, err
 		}

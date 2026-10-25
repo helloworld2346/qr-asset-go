@@ -1,8 +1,6 @@
--- Inventory sessions + scans
-
 -- name: CreateInventorySession :exec
-INSERT INTO inventory_sessions (id, name, scope_type, scope_id, started_by)
-VALUES (?, ?, ?, ?, ?);
+INSERT INTO inventory_sessions (id, name, scope_type, scope_id, filter_category_id, started_by)  
+VALUES (?, ?, ?, ?, ?, ?);  
 
 -- name: GetInventorySessionByID :one
 SELECT * FROM inventory_sessions WHERE id = ?;
@@ -36,10 +34,11 @@ ORDER BY s.created_at DESC;
 SELECT COUNT(*) FROM inventory_scans WHERE session_id = ?;
 
 -- name: ListExpectedAssets :many
-SELECT id, code, name, status FROM assets
-WHERE is_deleted = 0
-  AND ((? = 'DEPARTMENT' AND department_id = ?)
-    OR (? = 'CATEGORY' AND category_id = ?));
+SELECT id, code, name, status FROM assets  
+WHERE is_deleted = 0  
+  AND ((? = 'DEPARTMENT' AND department_id = ?)  
+    OR (? = 'CATEGORY' AND category_id = ?))  
+  AND (? = '' OR category_id = ?);
 
 -- name: ListScannedAssetIDs :many
 SELECT asset_id FROM inventory_scans WHERE session_id = ?;

@@ -2,11 +2,12 @@ package inventory
 
 import (
 	"context"
+	"database/sql"
 	"strings"
 	"time"
 
 	"github.com/helloworld2346/qr-asset-go/internal/audit"
-	"github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
+	dbgen "github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
 )
 
@@ -14,6 +15,7 @@ var (
 	ErrSessionNotFound = httpkit.ErrNotFound.With("SESSION_NOT_FOUND", "inventory session not found")
 	ErrSessionClosed   = httpkit.ErrBadRequest.With("SESSION_CLOSED", "inventory session is closed")
 	ErrBadScope        = httpkit.ErrBadRequest.With("INVALID_SCOPE", "scope_type must be DEPARTMENT or CATEGORY")
+	ErrBadFilter       = httpkit.ErrBadRequest.With("INVALID_FILTER", "filter_category_id only allowed with scope DEPARTMENT")
 	ErrScopeNotFound   = httpkit.ErrNotFound.With("SCOPE_NOT_FOUND", "scope target not found")
 	ErrAssetNotFound   = httpkit.ErrNotFound.With("ASSET_NOT_FOUND", "asset code not found")
 	ErrAlreadyScanned  = httpkit.ErrConflict.With("ALREADY_SCANNED", "asset already scanned in this session")
@@ -28,9 +30,10 @@ type Service struct {
 // ---------- DTO ----------
 
 type SessionInput struct {
-	Name      string `json:"name" validate:"required"`
-	ScopeType string `json:"scope_type" validate:"required"`
-	ScopeID   string `json:"scope_id" validate:"required"`
+	Name             string `json:"name" validate:"required"`
+	ScopeType        string `json:"scope_type" validate:"required"`
+	ScopeID          string `json:"scope_id" validate:"required"`
+	FilterCategoryID string `json:"filter_category_id"` // optional, chỉ dùng với scope DEPARTMENT
 }
 
 type ScanInput struct {
@@ -38,14 +41,15 @@ type ScanInput struct {
 }
 
 type SessionResponse struct {
-	ID        string     `json:"id"`
-	Name      string     `json:"name"`
-	ScopeType string     `json:"scope_type"`
-	ScopeID   string     `json:"scope_id"`
-	Status    string     `json:"status"`
-	StartedBy string     `json:"started_by"`
-	CreatedAt time.Time  `json:"created_at"`
-	EndedAt   *time.Time `json:"ended_at,omitempty"`
+	ID               string     `json:"id"`
+	Name             string     `json:"name"`
+	ScopeType        string     `json:"scope_type"`
+	ScopeID          string     `json:"scope_id"`
+	FilterCategoryID string     `json:"filter_category_id,omitempty"`
+	Status           string     `json:"status"`
+	StartedBy        string     `json:"started_by"`
+	CreatedAt        time.Time  `json:"created_at"`
+	EndedAt          *time.Time `json:"ended_at,omitempty"`
 }
 
 type ScanResponse struct {
@@ -82,10 +86,20 @@ type ListResult struct {
 
 // ---------- helpers ----------
 
+func toNullString(s string) sql.NullString {
+	if s == "" {
+		return sql.NullString{}
+	}
+	return sql.NullString{String: s, Valid: true}
+}
+
 func toSession(s dbgen.InventorySession) SessionResponse {
 	r := SessionResponse{
 		ID: s.ID, Name: s.Name, ScopeType: string(s.ScopeType), ScopeID: s.ScopeID,
 		Status: string(s.Status), StartedBy: s.StartedBy, CreatedAt: s.CreatedAt,
+	}
+	if s.FilterCategoryID.Valid {
+		r.FilterCategoryID = s.FilterCategoryID.String
 	}
 	if s.EndedAt.Valid {
 		t := s.EndedAt.Time
@@ -135,6 +149,9 @@ func (s *Service) CreateSession(ctx context.Context, c httpkit.Claims, in Sessio
 	if err := checkScopeAccess(c, st, in.ScopeID); err != nil {
 		return SessionResponse{}, err
 	}
+	if in.FilterCategoryID != "" && st != "DEPARTMENT" {
+		return SessionResponse{}, ErrBadFilter
+	}
 	switch st {
 	case "DEPARTMENT":
 		if _, err := s.q.GetDepartmentByID(ctx, in.ScopeID); err != nil {
@@ -145,16 +162,23 @@ func (s *Service) CreateSession(ctx context.Context, c httpkit.Claims, in Sessio
 			return SessionResponse{}, ErrScopeNotFound
 		}
 	}
+	if in.FilterCategoryID != "" {
+		if _, err := s.q.GetCategoryByID(ctx, in.FilterCategoryID); err != nil {
+			return SessionResponse{}, ErrScopeNotFound
+		}
+	}
 	id := httpkit.NewULID()
 	err := s.q.CreateInventorySession(ctx, dbgen.CreateInventorySessionParams{
 		ID: id, Name: in.Name, ScopeType: dbgen.InventorySessionsScopeType(st),
 		ScopeID: in.ScopeID, StartedBy: c.UserID,
+		FilterCategoryID: toNullString(in.FilterCategoryID),
 	})
 	if err != nil {
 		return SessionResponse{}, err
 	}
 	s.record(c.UserID, "inventory.create_session", id, map[string]any{
 		"name": in.Name, "scope_type": st, "scope_id": in.ScopeID,
+		"filter_category_id": in.FilterCategoryID,
 	})
 	sess, _ := s.q.GetInventorySessionByID(ctx, id)
 	return toSession(sess), nil
@@ -220,7 +244,6 @@ func (s *Service) CloseSession(ctx context.Context, id string) (SessionResponse,
 	return toSession(sess), nil
 }
 
-// Scan: code asset → ghi vào phiên; ngoài phạm vi → is_unexpected
 func (s *Service) Scan(ctx context.Context, c httpkit.Claims, sessionID string, in ScanInput) (ScanResponse, error) {
 	sess, err := s.q.GetInventorySessionByID(ctx, sessionID)
 	if err != nil {
@@ -239,6 +262,10 @@ func (s *Service) Scan(ctx context.Context, c httpkit.Claims, sessionID string, 
 		unexpected = a.DepartmentID != sess.ScopeID
 	case dbgen.InventorySessionsScopeTypeCATEGORY:
 		unexpected = a.CategoryID != sess.ScopeID
+	}
+	if sess.FilterCategoryID.Valid && sess.FilterCategoryID.String != "" &&
+		a.CategoryID != sess.FilterCategoryID.String {
+		unexpected = true
 	}
 	err = s.q.InsertInventoryScan(ctx, dbgen.InsertInventoryScanParams{
 		ID: httpkit.NewULID(), SessionID: sessionID, AssetID: a.ID,
@@ -271,15 +298,19 @@ func (s *Service) ListScans(ctx context.Context, sessionID string) ([]ScanRespon
 	return out, nil
 }
 
-// Report: expected (scope) vs scanned → missing / scanned_ok / unexpected
 func (s *Service) Report(ctx context.Context, sessionID string) (ReportResponse, error) {
 	sess, err := s.q.GetInventorySessionByID(ctx, sessionID)
 	if err != nil {
 		return ReportResponse{}, ErrSessionNotFound
 	}
+	filter := ""
+	if sess.FilterCategoryID.Valid {
+		filter = sess.FilterCategoryID.String
+	}
 	expected, err := s.q.ListExpectedAssets(ctx, dbgen.ListExpectedAssetsParams{
 		Column1: string(sess.ScopeType), DepartmentID: sess.ScopeID,
 		Column3: string(sess.ScopeType), CategoryID: sess.ScopeID,
+		Column5: filter, CategoryID_2: filter,
 	})
 	if err != nil {
 		return ReportResponse{}, err

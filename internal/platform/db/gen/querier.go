@@ -34,7 +34,6 @@ type Querier interface {
 	// ============ CATEGORIES ============
 	CreateCategory(ctx context.Context, arg CreateCategoryParams) error
 	CreateDepartment(ctx context.Context, arg CreateDepartmentParams) error
-	// Inventory sessions + scans
 	CreateInventorySession(ctx context.Context, arg CreateInventorySessionParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) error
 	DeleteAttribute(ctx context.Context, id string) error

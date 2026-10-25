@@ -334,14 +334,15 @@ type InventoryScan struct {
 }
 
 type InventorySession struct {
-	ID        string                     `json:"id"`
-	Name      string                     `json:"name"`
-	ScopeType InventorySessionsScopeType `json:"scope_type"`
-	ScopeID   string                     `json:"scope_id"`
-	Status    InventorySessionsStatus    `json:"status"`
-	StartedBy string                     `json:"started_by"`
-	CreatedAt time.Time                  `json:"created_at"`
-	EndedAt   sql.NullTime               `json:"ended_at"`
+	ID               string                     `json:"id"`
+	Name             string                     `json:"name"`
+	ScopeType        InventorySessionsScopeType `json:"scope_type"`
+	ScopeID          string                     `json:"scope_id"`
+	Status           InventorySessionsStatus    `json:"status"`
+	StartedBy        string                     `json:"started_by"`
+	CreatedAt        time.Time                  `json:"created_at"`
+	EndedAt          sql.NullTime               `json:"ended_at"`
+	FilterCategoryID sql.NullString             `json:"filter_category_id"`
 }
 
 type Location struct {

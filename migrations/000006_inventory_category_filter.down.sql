@@ -1,0 +1,1 @@
+ALTER TABLE inventory_sessions DROP COLUMN filter_category_id;
