@@ -21,6 +21,7 @@ type Querier interface {
 	CountAuditLogs(ctx context.Context, arg CountAuditLogsParams) (int64, error)
 	CountCategories(ctx context.Context, arg CountCategoriesParams) (int64, error)
 	CountCategoryAttributeUsage(ctx context.Context, attributeID string) (int64, error)
+	CountDepartments(ctx context.Context, arg CountDepartmentsParams) (int64, error)
 	CountInventorySessions(ctx context.Context, arg CountInventorySessionsParams) (int64, error)
 	CountSessionScans(ctx context.Context, sessionID string) (int64, error)
 	CountUsers(ctx context.Context, arg CountUsersParams) (int64, error)

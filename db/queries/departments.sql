@@ -24,6 +24,11 @@ LIMIT ? OFFSET ?;
 -- name: CountAllDepartments :one  
 SELECT COUNT(*) FROM departments;  
   
+-- name: CountDepartments :one  
+SELECT COUNT(*) FROM departments  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?);
+  
 -- name: LockDepartmentSeq :one  
 SELECT code_prefix, code_seq FROM departments  
 WHERE id = ? AND is_deleted = 0 FOR UPDATE;  

@@ -38,7 +38,8 @@ type ListResult struct {
 func toResponse(d dbgen.Department) Response {
 	return Response{
 		ID: d.ID, Name: d.Name, Code: d.Code,
-		CreatedAt: d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		CodePrefix: d.CodePrefix,
+		CreatedAt:  d.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}
 }
 

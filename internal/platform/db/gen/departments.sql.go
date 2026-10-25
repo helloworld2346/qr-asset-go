@@ -41,6 +41,25 @@ func (q *Queries) CountAssetsInDepartment(ctx context.Context, departmentID stri
 	return count, err
 }
 
+const countDepartments = `-- name: CountDepartments :one
+SELECT COUNT(*) FROM departments  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?)
+`
+
+type CountDepartmentsParams struct {
+	Column1 interface{} `json:"column_1"`
+	Name    string      `json:"name"`
+	Code    string      `json:"code"`
+}
+
+func (q *Queries) CountDepartments(ctx context.Context, arg CountDepartmentsParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countDepartments, arg.Column1, arg.Name, arg.Code)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countUsersInDepartment = `-- name: CountUsersInDepartment :one
 SELECT COUNT(*) FROM users WHERE department_id = ? AND is_deleted = 0
 `
