@@ -11,7 +11,6 @@ import (
 	"github.com/helloworld2346/qr-asset-go/internal/audit"
 	dbgen "github.com/helloworld2346/qr-asset-go/internal/platform/db/gen"
 	"github.com/helloworld2346/qr-asset-go/internal/platform/httpkit"
-	nanoid "github.com/matoous/go-nanoid/v2"
 )
 
 var (
@@ -25,12 +24,13 @@ var (
 )
 
 type Service struct {
+	db  *sql.DB
 	q   dbgen.Querier
 	rec *audit.Recorder
 }
 
-func NewService(q dbgen.Querier, rec *audit.Recorder) *Service {
-	return &Service{q: q, rec: rec}
+func NewService(db *sql.DB, q dbgen.Querier, rec *audit.Recorder) *Service {
+	return &Service{db: db, q: q, rec: rec}
 }
 
 func (s *Service) record(actor, action, entityID string, detail any) {
@@ -170,8 +170,24 @@ func (s *Service) catName(ctx context.Context, id string) string {
 	return c.Name
 }
 
-func newCode() (string, error) {
-	return nanoid.Generate("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 12)
+func (s *Service) nextCode(ctx context.Context, deptID string) (string, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+	qtx := dbgen.New(tx)
+	row, err := qtx.LockDepartmentSeq(ctx, deptID)
+	if err != nil {
+		return "", err
+	}
+	if err := qtx.BumpDepartmentSeq(ctx, deptID); err != nil {
+		return "", err
+	}
+	if err := tx.Commit(); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%s%06d", row.CodePrefix, row.CodeSeq+1), nil
 }
 
 // ---------- attribute schema validation ----------
@@ -434,7 +450,7 @@ func (s *Service) Create(ctx context.Context, c httpkit.Claims, in AssetInput) (
 	}
 
 	id := httpkit.NewULID()
-	code, err := newCode()
+	code, err := s.nextCode(ctx, dept)
 	if err != nil {
 		return AssetResponse{}, err
 	}

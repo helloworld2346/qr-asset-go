@@ -21,10 +21,11 @@ type UpsertInput struct {
 }
 
 type Response struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Code      string `json:"code"`
-	CreatedAt string `json:"created_at"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Code       string `json:"code"`
+	CodePrefix string `json:"code_prefix"`
+	CreatedAt  string `json:"created_at"`
 }
 
 type ListResult struct {
@@ -41,6 +42,17 @@ func toResponse(d dbgen.Department) Response {
 	}
 }
 
+// prefixForIndex: 1->A, 26->Z, 27->AA, 28->AB...
+func prefixForIndex(n int) string {
+	s := ""
+	for n > 0 {
+		n--
+		s = string(rune('A'+n%26)) + s
+		n /= 26
+	}
+	return s
+}
+
 var ErrDeptExists = httpkit.New(409, "DEPARTMENT_EXISTS", "department code already exists")
 var ErrDeptNotFound = httpkit.New(404, "DEPARTMENT_NOT_FOUND", "department not found")
 var ErrDeptInUse = httpkit.New(409, "DEPARTMENT_IN_USE", "department still has users or assets")
@@ -51,9 +63,14 @@ func (s *Service) Create(ctx context.Context, in UpsertInput) (Response, error) 
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return Response{}, err
 	}
+	n, err := s.q.CountAllDepartments(ctx)
+	if err != nil {
+		return Response{}, err
+	}
 	id := httpkit.NewULID()
 	if err := s.q.CreateDepartment(ctx, dbgen.CreateDepartmentParams{
 		ID: id, Name: in.Name, Code: in.Code,
+		CodePrefix: prefixForIndex(int(n) + 1),
 	}); err != nil {
 		return Response{}, err
 	}

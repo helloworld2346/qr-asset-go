@@ -10,31 +10,32 @@ import (
 	"database/sql"
 )
 
+const bumpDepartmentSeq = `-- name: BumpDepartmentSeq :exec
+UPDATE departments SET code_seq = code_seq + 1 WHERE id = ?
+`
+
+func (q *Queries) BumpDepartmentSeq(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, bumpDepartmentSeq, id)
+	return err
+}
+
+const countAllDepartments = `-- name: CountAllDepartments :one
+SELECT COUNT(*) FROM departments
+`
+
+func (q *Queries) CountAllDepartments(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countAllDepartments)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countAssetsInDepartment = `-- name: CountAssetsInDepartment :one
 SELECT COUNT(*) FROM assets WHERE department_id = ? AND is_deleted = 0
 `
 
 func (q *Queries) CountAssetsInDepartment(ctx context.Context, departmentID string) (int64, error) {
 	row := q.db.QueryRowContext(ctx, countAssetsInDepartment, departmentID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
-const countDepartments = `-- name: CountDepartments :one
-SELECT COUNT(*) FROM departments  
-WHERE is_deleted = 0  
-  AND (? = '' OR name LIKE ? OR code LIKE ?)
-`
-
-type CountDepartmentsParams struct {
-	Column1 interface{} `json:"column_1"`
-	Name    string      `json:"name"`
-	Code    string      `json:"code"`
-}
-
-func (q *Queries) CountDepartments(ctx context.Context, arg CountDepartmentsParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countDepartments, arg.Column1, arg.Name, arg.Code)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -52,17 +53,23 @@ func (q *Queries) CountUsersInDepartment(ctx context.Context, departmentID sql.N
 }
 
 const createDepartment = `-- name: CreateDepartment :exec
-INSERT INTO departments (id, name, code) VALUES (?, ?, ?)
+INSERT INTO departments (id, name, code, code_prefix) VALUES (?, ?, ?, ?)
 `
 
 type CreateDepartmentParams struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Code string `json:"code"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Code       string `json:"code"`
+	CodePrefix string `json:"code_prefix"`
 }
 
 func (q *Queries) CreateDepartment(ctx context.Context, arg CreateDepartmentParams) error {
-	_, err := q.db.ExecContext(ctx, createDepartment, arg.ID, arg.Name, arg.Code)
+	_, err := q.db.ExecContext(ctx, createDepartment,
+		arg.ID,
+		arg.Name,
+		arg.Code,
+		arg.CodePrefix,
+	)
 	return err
 }
 
@@ -76,9 +83,9 @@ func (q *Queries) DeleteDepartment(ctx context.Context, id string) error {
 }
 
 const getDepartmentByCode = `-- name: GetDepartmentByCode :one
-SELECT id, name, code, created_at, is_deleted
-FROM departments
-WHERE code = ? AND is_deleted = 0
+SELECT id, name, code, created_at, is_deleted, code_prefix, code_seq  
+FROM departments  
+WHERE code = ? AND is_deleted = 0  
 LIMIT 1
 `
 
@@ -91,14 +98,16 @@ func (q *Queries) GetDepartmentByCode(ctx context.Context, code string) (Departm
 		&i.Code,
 		&i.CreatedAt,
 		&i.IsDeleted,
+		&i.CodePrefix,
+		&i.CodeSeq,
 	)
 	return i, err
 }
 
 const getDepartmentByID = `-- name: GetDepartmentByID :one
-SELECT id, name, code, created_at, is_deleted
-FROM departments
-WHERE id = ? AND is_deleted = 0
+SELECT id, name, code, created_at, is_deleted, code_prefix, code_seq  
+FROM departments  
+WHERE id = ? AND is_deleted = 0  
 LIMIT 1
 `
 
@@ -111,12 +120,14 @@ func (q *Queries) GetDepartmentByID(ctx context.Context, id string) (Department,
 		&i.Code,
 		&i.CreatedAt,
 		&i.IsDeleted,
+		&i.CodePrefix,
+		&i.CodeSeq,
 	)
 	return i, err
 }
 
 const listDepartments = `-- name: ListDepartments :many
-SELECT id, name, code, created_at, is_deleted  
+SELECT id, name, code, created_at, is_deleted, code_prefix, code_seq  
 FROM departments  
 WHERE is_deleted = 0  
   AND (? = '' OR name LIKE ? OR code LIKE ?)  
@@ -153,6 +164,8 @@ func (q *Queries) ListDepartments(ctx context.Context, arg ListDepartmentsParams
 			&i.Code,
 			&i.CreatedAt,
 			&i.IsDeleted,
+			&i.CodePrefix,
+			&i.CodeSeq,
 		); err != nil {
 			return nil, err
 		}
@@ -165,6 +178,23 @@ func (q *Queries) ListDepartments(ctx context.Context, arg ListDepartmentsParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockDepartmentSeq = `-- name: LockDepartmentSeq :one
+SELECT code_prefix, code_seq FROM departments  
+WHERE id = ? AND is_deleted = 0 FOR UPDATE
+`
+
+type LockDepartmentSeqRow struct {
+	CodePrefix string `json:"code_prefix"`
+	CodeSeq    int32  `json:"code_seq"`
+}
+
+func (q *Queries) LockDepartmentSeq(ctx context.Context, id string) (LockDepartmentSeqRow, error) {
+	row := q.db.QueryRowContext(ctx, lockDepartmentSeq, id)
+	var i LockDepartmentSeqRow
+	err := row.Scan(&i.CodePrefix, &i.CodeSeq)
+	return i, err
 }
 
 const updateDepartment = `-- name: UpdateDepartment :exec

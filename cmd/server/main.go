@@ -93,7 +93,7 @@ func main() {
 	acctHandler := account.NewHandler(acctSvc)
 	deptHandler := department.NewHandler(department.NewService(q))
 	catHandler := catalog.NewHandler(catalog.NewService(q, auditRec))
-	assetHandler := asset.NewHandler(asset.NewService(q, auditRec))
+	assetHandler := asset.NewHandler(asset.NewService(pool, q, auditRec))
 	scanHandler := scan.NewHandler(q)
 	qrHandler := qr.NewHandler(q, cfg.PublicBaseURL, cfg.QRPayload)
 	printHandler := print.NewHandler(print.NewService(q, auditRec, cfg.PublicBaseURL, cfg.QRPayload))

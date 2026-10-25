@@ -80,7 +80,7 @@ func (q *Queries) CreateAsset(ctx context.Context, arg CreateAssetParams) error 
 }
 
 const getAssetByCode = `-- name: GetAssetByCode :one
-SELECT id, code, name, category_id, department_id, location_id, attributes, status, is_printed, created_by, created_at, is_deleted FROM assets WHERE code = ? AND is_deleted = 0
+SELECT id, name, category_id, department_id, location_id, attributes, status, is_printed, created_by, created_at, is_deleted, code FROM assets WHERE code = ? AND is_deleted = 0
 `
 
 func (q *Queries) GetAssetByCode(ctx context.Context, code string) (Asset, error) {
@@ -88,7 +88,6 @@ func (q *Queries) GetAssetByCode(ctx context.Context, code string) (Asset, error
 	var i Asset
 	err := row.Scan(
 		&i.ID,
-		&i.Code,
 		&i.Name,
 		&i.CategoryID,
 		&i.DepartmentID,
@@ -99,12 +98,13 @@ func (q *Queries) GetAssetByCode(ctx context.Context, code string) (Asset, error
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.IsDeleted,
+		&i.Code,
 	)
 	return i, err
 }
 
 const getAssetByID = `-- name: GetAssetByID :one
-SELECT id, code, name, category_id, department_id, location_id, attributes, status, is_printed, created_by, created_at, is_deleted FROM assets WHERE id = ? AND is_deleted = 0
+SELECT id, name, category_id, department_id, location_id, attributes, status, is_printed, created_by, created_at, is_deleted, code FROM assets WHERE id = ? AND is_deleted = 0
 `
 
 func (q *Queries) GetAssetByID(ctx context.Context, id string) (Asset, error) {
@@ -112,7 +112,6 @@ func (q *Queries) GetAssetByID(ctx context.Context, id string) (Asset, error) {
 	var i Asset
 	err := row.Scan(
 		&i.ID,
-		&i.Code,
 		&i.Name,
 		&i.CategoryID,
 		&i.DepartmentID,
@@ -123,6 +122,7 @@ func (q *Queries) GetAssetByID(ctx context.Context, id string) (Asset, error) {
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.IsDeleted,
+		&i.Code,
 	)
 	return i, err
 }
@@ -191,7 +191,7 @@ func (q *Queries) ListAssetStatusHistory(ctx context.Context, assetID string) ([
 }
 
 const listAssets = `-- name: ListAssets :many
-SELECT id, code, name, category_id, department_id, location_id, attributes, status, is_printed, created_by, created_at, is_deleted FROM assets
+SELECT id, name, category_id, department_id, location_id, attributes, status, is_printed, created_by, created_at, is_deleted, code FROM assets
 WHERE is_deleted = 0
   AND (? = '' OR department_id = ?)
   AND (? = '' OR category_id = ?)
@@ -236,7 +236,6 @@ func (q *Queries) ListAssets(ctx context.Context, arg ListAssetsParams) ([]Asset
 		var i Asset
 		if err := rows.Scan(
 			&i.ID,
-			&i.Code,
 			&i.Name,
 			&i.CategoryID,
 			&i.DepartmentID,
@@ -247,6 +246,7 @@ func (q *Queries) ListAssets(ctx context.Context, arg ListAssetsParams) ([]Asset
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.IsDeleted,
+			&i.Code,
 		); err != nil {
 			return nil, err
 		}

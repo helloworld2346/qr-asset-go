@@ -238,7 +238,6 @@ func (ns NullUsersRole) Value() (driver.Value, error) {
 
 type Asset struct {
 	ID           string           `json:"id"`
-	Code         string           `json:"code"`
 	Name         string           `json:"name"`
 	CategoryID   string           `json:"category_id"`
 	DepartmentID string           `json:"department_id"`
@@ -249,6 +248,7 @@ type Asset struct {
 	CreatedBy    string           `json:"created_by"`
 	CreatedAt    time.Time        `json:"created_at"`
 	IsDeleted    bool             `json:"is_deleted"`
+	Code         string           `json:"code"`
 }
 
 type AssetStatusHistory struct {
@@ -310,11 +310,13 @@ type CategoryAttribute struct {
 }
 
 type Department struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Code      string    `json:"code"`
-	CreatedAt time.Time `json:"created_at"`
-	IsDeleted bool      `json:"is_deleted"`
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	Code       string    `json:"code"`
+	CreatedAt  time.Time `json:"created_at"`
+	IsDeleted  bool      `json:"is_deleted"`
+	CodePrefix string    `json:"code_prefix"`
+	CodeSeq    int32     `json:"code_seq"`
 }
 
 type InvalidatedToken struct {

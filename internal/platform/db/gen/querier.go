@@ -10,7 +10,9 @@ import (
 )
 
 type Querier interface {
+	BumpDepartmentSeq(ctx context.Context, id string) error
 	CloseInventorySession(ctx context.Context, id string) error
+	CountAllDepartments(ctx context.Context) (int64, error)
 	CountAssets(ctx context.Context, arg CountAssetsParams) (int64, error)
 	CountAssetsInCategory(ctx context.Context, categoryID string) (int64, error)
 	CountAssetsInDepartment(ctx context.Context, departmentID string) (int64, error)
@@ -19,7 +21,6 @@ type Querier interface {
 	CountAuditLogs(ctx context.Context, arg CountAuditLogsParams) (int64, error)
 	CountCategories(ctx context.Context, arg CountCategoriesParams) (int64, error)
 	CountCategoryAttributeUsage(ctx context.Context, attributeID string) (int64, error)
-	CountDepartments(ctx context.Context, arg CountDepartmentsParams) (int64, error)
 	CountInventorySessions(ctx context.Context, arg CountInventorySessionsParams) (int64, error)
 	CountSessionScans(ctx context.Context, sessionID string) (int64, error)
 	CountUsers(ctx context.Context, arg CountUsersParams) (int64, error)
@@ -67,6 +68,7 @@ type Querier interface {
 	ListScannedAssetIDs(ctx context.Context, sessionID string) ([]string, error)
 	ListSessionScans(ctx context.Context, sessionID string) ([]ListSessionScansRow, error)
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
+	LockDepartmentSeq(ctx context.Context, id string) (LockDepartmentSeqRow, error)
 	LockUser(ctx context.Context, id string) error
 	MarkAssetPrinted(ctx context.Context, id string) error
 	RemoveCategoryAttribute(ctx context.Context, arg RemoveCategoryAttributeParams) error

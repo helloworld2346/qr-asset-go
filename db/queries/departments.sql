@@ -1,30 +1,35 @@
--- name: CreateDepartment :exec
-INSERT INTO departments (id, name, code) VALUES (?, ?, ?);
-
--- name: GetDepartmentByID :one
-SELECT id, name, code, created_at, is_deleted
-FROM departments
-WHERE id = ? AND is_deleted = 0
-LIMIT 1;
-
--- name: GetDepartmentByCode :one
-SELECT id, name, code, created_at, is_deleted
-FROM departments
-WHERE code = ? AND is_deleted = 0
-LIMIT 1;
-
+-- name: CreateDepartment :exec  
+INSERT INTO departments (id, name, code, code_prefix) VALUES (?, ?, ?, ?);  
+  
+-- name: GetDepartmentByID :one  
+SELECT id, name, code, created_at, is_deleted, code_prefix, code_seq  
+FROM departments  
+WHERE id = ? AND is_deleted = 0  
+LIMIT 1;  
+  
+-- name: GetDepartmentByCode :one  
+SELECT id, name, code, created_at, is_deleted, code_prefix, code_seq  
+FROM departments  
+WHERE code = ? AND is_deleted = 0  
+LIMIT 1;  
+  
 -- name: ListDepartments :many  
-SELECT id, name, code, created_at, is_deleted  
+SELECT id, name, code, created_at, is_deleted, code_prefix, code_seq  
 FROM departments  
 WHERE is_deleted = 0  
   AND (? = '' OR name LIKE ? OR code LIKE ?)  
 ORDER BY name  
 LIMIT ? OFFSET ?;  
   
--- name: CountDepartments :one  
-SELECT COUNT(*) FROM departments  
-WHERE is_deleted = 0  
-  AND (? = '' OR name LIKE ? OR code LIKE ?);
+-- name: CountAllDepartments :one  
+SELECT COUNT(*) FROM departments;  
+  
+-- name: LockDepartmentSeq :one  
+SELECT code_prefix, code_seq FROM departments  
+WHERE id = ? AND is_deleted = 0 FOR UPDATE;  
+  
+-- name: BumpDepartmentSeq :exec  
+UPDATE departments SET code_seq = code_seq + 1 WHERE id = ?;
 
 -- name: UpdateDepartment :exec
 UPDATE departments SET name = ?, code = ? WHERE id = ?;
