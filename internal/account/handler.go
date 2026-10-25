@@ -27,6 +27,7 @@ func (h *Handler) RegisterAdmin(r chi.Router) {
 	r.Post("/accounts/{id}/lock", h.lock)
 	r.Post("/accounts/{id}/unlock", h.unlock)
 	r.Post("/accounts/{id}/reset-password", h.resetPassword)
+	r.Put("/accounts/{id}", h.update)
 	r.Delete("/accounts/{id}", h.delete)
 }
 
@@ -77,6 +78,20 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpkit.JSON(w, http.StatusCreated, res)
+}
+
+func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
+	var in UpdateInput
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		httpkit.Error(w, httpkit.ErrBadRequest)
+		return
+	}
+	res, err := h.svc.Update(r.Context(), chi.URLParam(r, "id"), in)
+	if err != nil {
+		httpkit.Error(w, err)
+		return
+	}
+	httpkit.JSON(w, http.StatusOK, res)
 }
 
 func (h *Handler) lock(w http.ResponseWriter, r *http.Request) {

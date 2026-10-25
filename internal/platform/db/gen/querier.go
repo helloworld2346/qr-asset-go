@@ -86,6 +86,7 @@ type Querier interface {
 	UpdateAssetStatus(ctx context.Context, arg UpdateAssetStatusParams) error
 	UpdateCategory(ctx context.Context, arg UpdateCategoryParams) error
 	UpdateDepartment(ctx context.Context, arg UpdateDepartmentParams) error
+	UpdateUser(ctx context.Context, arg UpdateUserParams) error
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
 	// ============ CATEGORY_ATTRIBUTES (bộ thuộc tính của category) ============
 	UpsertCategoryAttribute(ctx context.Context, arg UpsertCategoryAttributeParams) error

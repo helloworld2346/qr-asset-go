@@ -29,6 +29,12 @@ type CreateInput struct {
 	DepartmentID string `json:"department_id" validate:"omitempty"`
 }
 
+type UpdateInput struct {
+	FullName     string `json:"full_name" validate:"required"`
+	Role         string `json:"role" validate:"required,oneof=admin editor viewer"`
+	DepartmentID string `json:"department_id" validate:"omitempty"`
+}
+
 type UserResponse struct {
 	ID           string `json:"id"`
 	Username     string `json:"username"`
@@ -95,6 +101,27 @@ func (s *Service) GetByID(ctx context.Context, id string) (UserResponse, error) 
 		return UserResponse{}, httpkit.ErrUserNotFound
 	}
 	return toResponse(u), nil
+}
+
+func (s *Service) Update(ctx context.Context, id string, in UpdateInput) (UserResponse, error) {
+	if in.Role != "admin" && in.DepartmentID == "" {
+		return UserResponse{}, httpkit.New(422, "DEPARTMENT_REQUIRED", "user accounts require department_id")
+	}
+	if _, err := s.q.GetUserByID(ctx, id); err != nil {
+		return UserResponse{}, httpkit.ErrUserNotFound
+	}
+	if err := s.q.UpdateUser(ctx, dbgen.UpdateUserParams{
+		ID:           id,
+		FullName:     in.FullName,
+		Role:         dbgen.UsersRole(in.Role),
+		DepartmentID: sql.NullString{String: in.DepartmentID, Valid: in.DepartmentID != ""},
+	}); err != nil {
+		return UserResponse{}, err
+	}
+	s.record(ctx, "account.update", id, map[string]any{
+		"full_name": in.FullName, "role": in.Role, "department_id": in.DepartmentID,
+	})
+	return s.GetByID(ctx, id)
 }
 
 func (s *Service) List(ctx context.Context, page, size int, q string) (ListResult, error) {

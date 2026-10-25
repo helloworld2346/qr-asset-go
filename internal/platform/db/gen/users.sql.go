@@ -221,6 +221,27 @@ func (q *Queries) UnlockUser(ctx context.Context, id string) error {
 	return err
 }
 
+const updateUser = `-- name: UpdateUser :exec
+UPDATE users SET full_name = ?, role = ?, department_id = ? WHERE id = ?
+`
+
+type UpdateUserParams struct {
+	FullName     string         `json:"full_name"`
+	Role         UsersRole      `json:"role"`
+	DepartmentID sql.NullString `json:"department_id"`
+	ID           string         `json:"id"`
+}
+
+func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) error {
+	_, err := q.db.ExecContext(ctx, updateUser,
+		arg.FullName,
+		arg.Role,
+		arg.DepartmentID,
+		arg.ID,
+	)
+	return err
+}
+
 const updateUserPassword = `-- name: UpdateUserPassword :exec
 UPDATE users SET password_hash = ? WHERE id = ?
 `

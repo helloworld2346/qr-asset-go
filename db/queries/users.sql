@@ -38,6 +38,9 @@ UPDATE users SET is_locked = 0 WHERE id = ?;
   
 -- name: UpdateUserPassword :exec  
 UPDATE users SET password_hash = ? WHERE id = ?;  
+
+-- name: UpdateUser :exec  
+UPDATE users SET full_name = ?, role = ?, department_id = ? WHERE id = ?;
   
 -- name: InsertInvalidatedToken :exec  
 INSERT IGNORE INTO invalidated_tokens (jti, expires_at) VALUES (?, ?);  

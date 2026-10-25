@@ -37,7 +37,7 @@ func (e *AssetsStatus) Scan(src interface{}) error {
 
 type NullAssetsStatus struct {
 	AssetsStatus AssetsStatus `json:"assets_status"`
-	Valid        bool         `json:"valid"`
+	Valid        bool         `json:"valid"` // Valid is true if AssetsStatus is not NULL
 }
 
 // Scan implements the Scanner interface.
