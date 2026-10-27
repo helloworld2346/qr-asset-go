@@ -130,6 +130,8 @@ func main() {
 			})
 		})
 	})
+	
+	serveSPA(r)
 
 	addr := ":" + cfg.AppPort
 	log.Info("listening", "addr", addr, "env", cfg.AppEnv)
