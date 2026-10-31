@@ -152,10 +152,10 @@ type ListExpectedAssetsParams struct {
 }
 
 type ListExpectedAssetsRow struct {
-	ID     string         `json:"id"`
-	Code   sql.NullString `json:"code"`
-	Name   string         `json:"name"`
-	Status AssetsStatus   `json:"status"`
+	ID     string       `json:"id"`
+	Code   string       `json:"code"`
+	Name   string       `json:"name"`
+	Status AssetsStatus `json:"status"`
 }
 
 func (q *Queries) ListExpectedAssets(ctx context.Context, arg ListExpectedAssetsParams) ([]ListExpectedAssetsRow, error) {
@@ -290,14 +290,14 @@ ORDER BY s.created_at DESC
 `
 
 type ListSessionScansRow struct {
-	ID           string         `json:"id"`
-	SessionID    string         `json:"session_id"`
-	AssetID      string         `json:"asset_id"`
-	IsUnexpected bool           `json:"is_unexpected"`
-	ScannedBy    string         `json:"scanned_by"`
-	CreatedAt    time.Time      `json:"created_at"`
-	AssetCode    sql.NullString `json:"asset_code"`
-	AssetName    string         `json:"asset_name"`
+	ID           string    `json:"id"`
+	SessionID    string    `json:"session_id"`
+	AssetID      string    `json:"asset_id"`
+	IsUnexpected bool      `json:"is_unexpected"`
+	ScannedBy    string    `json:"scanned_by"`
+	CreatedAt    time.Time `json:"created_at"`
+	AssetCode    string    `json:"asset_code"`
+	AssetName    string    `json:"asset_name"`
 }
 
 func (q *Queries) ListSessionScans(ctx context.Context, sessionID string) ([]ListSessionScansRow, error) {

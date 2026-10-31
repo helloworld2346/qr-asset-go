@@ -248,7 +248,7 @@ type Asset struct {
 	CreatedBy    string           `json:"created_by"`
 	CreatedAt    time.Time        `json:"created_at"`
 	IsDeleted    bool             `json:"is_deleted"`
-	Code         sql.NullString   `json:"code"`
+	Code         string           `json:"code"`
 }
 
 type AssetStatusHistory struct {
@@ -274,13 +274,13 @@ type Assignment struct {
 
 type Attribute struct {
 	ID              string             `json:"id"`
+	Code            string             `json:"code"`
 	Name            string             `json:"name"`
 	Options         *json.RawMessage   `json:"options"`
 	ValidationRegex sql.NullString     `json:"validation_regex"`
 	CreatedAt       time.Time          `json:"created_at"`
 	IsDeleted       bool               `json:"is_deleted"`
 	DataType        AttributesDataType `json:"data_type"`
-	Code            sql.NullString     `json:"code"`
 }
 
 type AuditLog struct {
@@ -294,11 +294,11 @@ type AuditLog struct {
 }
 
 type Category struct {
-	ID        string         `json:"id"`
-	Name      string         `json:"name"`
-	CreatedAt time.Time      `json:"created_at"`
-	IsDeleted bool           `json:"is_deleted"`
-	Code      sql.NullString `json:"code"`
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Code      string    `json:"code"`
+	CreatedAt time.Time `json:"created_at"`
+	IsDeleted bool      `json:"is_deleted"`
 }
 
 type CategoryAttribute struct {
@@ -310,13 +310,13 @@ type CategoryAttribute struct {
 }
 
 type Department struct {
-	ID         string         `json:"id"`
-	Name       string         `json:"name"`
-	CreatedAt  time.Time      `json:"created_at"`
-	IsDeleted  bool           `json:"is_deleted"`
-	CodePrefix string         `json:"code_prefix"`
-	CodeSeq    int32          `json:"code_seq"`
-	Code       sql.NullString `json:"code"`
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	Code       string    `json:"code"`
+	CreatedAt  time.Time `json:"created_at"`
+	IsDeleted  bool      `json:"is_deleted"`
+	CodePrefix string    `json:"code_prefix"`
+	CodeSeq    int32     `json:"code_seq"`
 }
 
 type InvalidatedToken struct {
@@ -355,6 +355,7 @@ type Location struct {
 
 type User struct {
 	ID           string         `json:"id"`
+	Username     string         `json:"username"`
 	PasswordHash string         `json:"password_hash"`
 	DepartmentID sql.NullString `json:"department_id"`
 	IsLocked     bool           `json:"is_locked"`
@@ -362,5 +363,4 @@ type User struct {
 	IsDeleted    bool           `json:"is_deleted"`
 	FullName     string         `json:"full_name"`
 	Role         UsersRole      `json:"role"`
-	Username     sql.NullString `json:"username"`
 }

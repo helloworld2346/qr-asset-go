@@ -26,6 +26,7 @@ type Querier interface {
 	CountSessionScans(ctx context.Context, sessionID string) (int64, error)
 	CountUsers(ctx context.Context, arg CountUsersParams) (int64, error)
 	CountUsersInDepartment(ctx context.Context, departmentID sql.NullString) (int64, error)
+	// Assets: CRUD + list (department/category/status filter + search) + status change + history
 	CreateAsset(ctx context.Context, arg CreateAssetParams) error
 	// ============ ATTRIBUTES (kho định nghĩa) ============
 	CreateAttribute(ctx context.Context, arg CreateAttributeParams) error
@@ -40,33 +41,33 @@ type Querier interface {
 	DeleteDepartment(ctx context.Context, id string) error
 	DeleteExpiredTokens(ctx context.Context) error
 	DeleteUser(ctx context.Context, id string) error
-	GetAssetByCode(ctx context.Context, code sql.NullString) (GetAssetByCodeRow, error)
-	GetAssetByID(ctx context.Context, id string) (GetAssetByIDRow, error)
-	GetAttributeByCode(ctx context.Context, code sql.NullString) (GetAttributeByCodeRow, error)
-	GetAttributeByID(ctx context.Context, id string) (GetAttributeByIDRow, error)
-	GetCategoryByCode(ctx context.Context, code sql.NullString) (GetCategoryByCodeRow, error)
-	GetCategoryByID(ctx context.Context, id string) (GetCategoryByIDRow, error)
-	GetDepartmentByCode(ctx context.Context, code sql.NullString) (GetDepartmentByCodeRow, error)
-	GetDepartmentByID(ctx context.Context, id string) (GetDepartmentByIDRow, error)
+	GetAssetByCode(ctx context.Context, code string) (Asset, error)
+	GetAssetByID(ctx context.Context, id string) (Asset, error)
+	GetAttributeByCode(ctx context.Context, code string) (Attribute, error)
+	GetAttributeByID(ctx context.Context, id string) (Attribute, error)
+	GetCategoryByCode(ctx context.Context, code string) (Category, error)
+	GetCategoryByID(ctx context.Context, id string) (Category, error)
+	GetDepartmentByCode(ctx context.Context, code string) (Department, error)
+	GetDepartmentByID(ctx context.Context, id string) (Department, error)
 	GetInventorySessionByID(ctx context.Context, id string) (InventorySession, error)
-	GetUserByID(ctx context.Context, id string) (GetUserByIDRow, error)
-	GetUserByUsername(ctx context.Context, username sql.NullString) (GetUserByUsernameRow, error)
+	GetUserByID(ctx context.Context, id string) (User, error)
+	GetUserByUsername(ctx context.Context, username string) (User, error)
 	InsertInvalidatedToken(ctx context.Context, arg InsertInvalidatedTokenParams) error
 	InsertInventoryScan(ctx context.Context, arg InsertInventoryScanParams) error
 	InsertStatusHistory(ctx context.Context, arg InsertStatusHistoryParams) error
 	IsTokenInvalidated(ctx context.Context, jti string) (bool, error)
 	ListAssetStatusHistory(ctx context.Context, assetID string) ([]AssetStatusHistory, error)
-	ListAssets(ctx context.Context, arg ListAssetsParams) ([]ListAssetsRow, error)
-	ListAttributes(ctx context.Context, arg ListAttributesParams) ([]ListAttributesRow, error)
+	ListAssets(ctx context.Context, arg ListAssetsParams) ([]Asset, error)
+	ListAttributes(ctx context.Context, arg ListAttributesParams) ([]Attribute, error)
 	ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]AuditLog, error)
 	ListCategories(ctx context.Context, arg ListCategoriesParams) ([]ListCategoriesRow, error)
 	ListCategoryAttributes(ctx context.Context, categoryID string) ([]ListCategoryAttributesRow, error)
-	ListDepartments(ctx context.Context, arg ListDepartmentsParams) ([]ListDepartmentsRow, error)
+	ListDepartments(ctx context.Context, arg ListDepartmentsParams) ([]Department, error)
 	ListExpectedAssets(ctx context.Context, arg ListExpectedAssetsParams) ([]ListExpectedAssetsRow, error)
 	ListInventorySessions(ctx context.Context, arg ListInventorySessionsParams) ([]InventorySession, error)
 	ListScannedAssetIDs(ctx context.Context, sessionID string) ([]string, error)
 	ListSessionScans(ctx context.Context, sessionID string) ([]ListSessionScansRow, error)
-	ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error)
+	ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error)
 	LockDepartmentSeq(ctx context.Context, id string) (LockDepartmentSeqRow, error)
 	LockUser(ctx context.Context, id string) error
 	MarkAssetPrinted(ctx context.Context, id string) error

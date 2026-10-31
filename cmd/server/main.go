@@ -130,9 +130,10 @@ func main() {
 				auditHandler.RegisterAdmin(r)
 			})
 		})
+		web.Register(r)
 	})
 
-	web.Register(r)
+	serveSPA(r)
 
 	addr := ":" + cfg.AppPort
 	log.Info("listening", "addr", addr, "env", cfg.AppEnv)

@@ -1,4 +1,0 @@
-ALTER TABLE departments MODIFY code VARCHAR(32) NULL;  
-ALTER TABLE users      MODIFY username VARCHAR(64) NULL;  
-ALTER TABLE categories MODIFY code VARCHAR(64) NULL;  
-ALTER TABLE attributes MODIFY code VARCHAR(64) NULL;

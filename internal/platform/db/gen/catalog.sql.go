@@ -30,9 +30,9 @@ WHERE is_deleted = 0
 `
 
 type CountAttributesParams struct {
-	Column1 interface{}    `json:"column_1"`
-	Name    string         `json:"name"`
-	Code    sql.NullString `json:"code"`
+	Column1 interface{} `json:"column_1"`
+	Name    string      `json:"name"`
+	Code    string      `json:"code"`
 }
 
 func (q *Queries) CountAttributes(ctx context.Context, arg CountAttributesParams) (int64, error) {
@@ -60,9 +60,9 @@ WHERE is_deleted = 0
 `
 
 type CountCategoriesParams struct {
-	Column1 interface{}    `json:"column_1"`
-	Name    string         `json:"name"`
-	Code    sql.NullString `json:"code"`
+	Column1 interface{} `json:"column_1"`
+	Name    string      `json:"name"`
+	Code    string      `json:"code"`
 }
 
 func (q *Queries) CountCategories(ctx context.Context, arg CountCategoriesParams) (int64, error) {
@@ -91,7 +91,7 @@ VALUES (?, ?, ?, ?, ?, ?)
 
 type CreateAttributeParams struct {
 	ID              string             `json:"id"`
-	Code            sql.NullString     `json:"code"`
+	Code            string             `json:"code"`
 	Name            string             `json:"name"`
 	DataType        AttributesDataType `json:"data_type"`
 	Options         *json.RawMessage   `json:"options"`
@@ -117,9 +117,9 @@ INSERT INTO categories (id, name, code) VALUES (?, ?, ?)
 `
 
 type CreateCategoryParams struct {
-	ID   string         `json:"id"`
-	Name string         `json:"name"`
-	Code sql.NullString `json:"code"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Code string `json:"code"`
 }
 
 // ============ CATEGORIES ============
@@ -129,7 +129,7 @@ func (q *Queries) CreateCategory(ctx context.Context, arg CreateCategoryParams) 
 }
 
 const deleteAttribute = `-- name: DeleteAttribute :exec
-UPDATE attributes SET is_deleted = 1, code = NULL WHERE id = ?
+UPDATE attributes SET is_deleted = 1 WHERE id = ?
 `
 
 func (q *Queries) DeleteAttribute(ctx context.Context, id string) error {
@@ -138,7 +138,7 @@ func (q *Queries) DeleteAttribute(ctx context.Context, id string) error {
 }
 
 const deleteCategory = `-- name: DeleteCategory :exec
-UPDATE categories SET is_deleted = 1, code = NULL WHERE id = ?
+UPDATE categories SET is_deleted = 1 WHERE id = ?
 `
 
 func (q *Queries) DeleteCategory(ctx context.Context, id string) error {
@@ -147,26 +147,15 @@ func (q *Queries) DeleteCategory(ctx context.Context, id string) error {
 }
 
 const getAttributeByCode = `-- name: GetAttributeByCode :one
-SELECT id, COALESCE(code, '') AS code, name, options, validation_regex, created_at, is_deleted, data_type    
-FROM attributes    
-WHERE code = ? AND is_deleted = 0    
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
+FROM attributes  
+WHERE code = ? AND is_deleted = 0  
 LIMIT 1
 `
 
-type GetAttributeByCodeRow struct {
-	ID              string             `json:"id"`
-	Code            string             `json:"code"`
-	Name            string             `json:"name"`
-	Options         *json.RawMessage   `json:"options"`
-	ValidationRegex sql.NullString     `json:"validation_regex"`
-	CreatedAt       time.Time          `json:"created_at"`
-	IsDeleted       bool               `json:"is_deleted"`
-	DataType        AttributesDataType `json:"data_type"`
-}
-
-func (q *Queries) GetAttributeByCode(ctx context.Context, code sql.NullString) (GetAttributeByCodeRow, error) {
+func (q *Queries) GetAttributeByCode(ctx context.Context, code string) (Attribute, error) {
 	row := q.db.QueryRowContext(ctx, getAttributeByCode, code)
-	var i GetAttributeByCodeRow
+	var i Attribute
 	err := row.Scan(
 		&i.ID,
 		&i.Code,
@@ -181,26 +170,15 @@ func (q *Queries) GetAttributeByCode(ctx context.Context, code sql.NullString) (
 }
 
 const getAttributeByID = `-- name: GetAttributeByID :one
-SELECT id, COALESCE(code, '') AS code, name, options, validation_regex, created_at, is_deleted, data_type    
-FROM attributes    
-WHERE id = ? AND is_deleted = 0    
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
+FROM attributes  
+WHERE id = ? AND is_deleted = 0  
 LIMIT 1
 `
 
-type GetAttributeByIDRow struct {
-	ID              string             `json:"id"`
-	Code            string             `json:"code"`
-	Name            string             `json:"name"`
-	Options         *json.RawMessage   `json:"options"`
-	ValidationRegex sql.NullString     `json:"validation_regex"`
-	CreatedAt       time.Time          `json:"created_at"`
-	IsDeleted       bool               `json:"is_deleted"`
-	DataType        AttributesDataType `json:"data_type"`
-}
-
-func (q *Queries) GetAttributeByID(ctx context.Context, id string) (GetAttributeByIDRow, error) {
+func (q *Queries) GetAttributeByID(ctx context.Context, id string) (Attribute, error) {
 	row := q.db.QueryRowContext(ctx, getAttributeByID, id)
-	var i GetAttributeByIDRow
+	var i Attribute
 	err := row.Scan(
 		&i.ID,
 		&i.Code,
@@ -215,23 +193,15 @@ func (q *Queries) GetAttributeByID(ctx context.Context, id string) (GetAttribute
 }
 
 const getCategoryByCode = `-- name: GetCategoryByCode :one
-SELECT id, name, COALESCE(code, '') AS code, created_at, is_deleted  
-FROM categories  
-WHERE code = ? AND is_deleted = 0  
+SELECT id, name, code, created_at, is_deleted
+FROM categories
+WHERE code = ? AND is_deleted = 0
 LIMIT 1
 `
 
-type GetCategoryByCodeRow struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Code      string    `json:"code"`
-	CreatedAt time.Time `json:"created_at"`
-	IsDeleted bool      `json:"is_deleted"`
-}
-
-func (q *Queries) GetCategoryByCode(ctx context.Context, code sql.NullString) (GetCategoryByCodeRow, error) {
+func (q *Queries) GetCategoryByCode(ctx context.Context, code string) (Category, error) {
 	row := q.db.QueryRowContext(ctx, getCategoryByCode, code)
-	var i GetCategoryByCodeRow
+	var i Category
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -243,23 +213,15 @@ func (q *Queries) GetCategoryByCode(ctx context.Context, code sql.NullString) (G
 }
 
 const getCategoryByID = `-- name: GetCategoryByID :one
-SELECT id, name, COALESCE(code, '') AS code, created_at, is_deleted  
-FROM categories  
-WHERE id = ? AND is_deleted = 0  
+SELECT id, name, code, created_at, is_deleted
+FROM categories
+WHERE id = ? AND is_deleted = 0
 LIMIT 1
 `
 
-type GetCategoryByIDRow struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Code      string    `json:"code"`
-	CreatedAt time.Time `json:"created_at"`
-	IsDeleted bool      `json:"is_deleted"`
-}
-
-func (q *Queries) GetCategoryByID(ctx context.Context, id string) (GetCategoryByIDRow, error) {
+func (q *Queries) GetCategoryByID(ctx context.Context, id string) (Category, error) {
 	row := q.db.QueryRowContext(ctx, getCategoryByID, id)
-	var i GetCategoryByIDRow
+	var i Category
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -271,34 +233,23 @@ func (q *Queries) GetCategoryByID(ctx context.Context, id string) (GetCategoryBy
 }
 
 const listAttributes = `-- name: ListAttributes :many
-SELECT id, COALESCE(code, '') AS code, name, options, validation_regex, created_at, is_deleted, data_type    
-FROM attributes    
-WHERE is_deleted = 0    
-  AND (? = '' OR name LIKE ? OR code LIKE ?)    
-ORDER BY code    
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
+FROM attributes  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?)  
+ORDER BY code  
 LIMIT ? OFFSET ?
 `
 
 type ListAttributesParams struct {
-	Column1 interface{}    `json:"column_1"`
-	Name    string         `json:"name"`
-	Code    sql.NullString `json:"code"`
-	Limit   int32          `json:"limit"`
-	Offset  int32          `json:"offset"`
+	Column1 interface{} `json:"column_1"`
+	Name    string      `json:"name"`
+	Code    string      `json:"code"`
+	Limit   int32       `json:"limit"`
+	Offset  int32       `json:"offset"`
 }
 
-type ListAttributesRow struct {
-	ID              string             `json:"id"`
-	Code            string             `json:"code"`
-	Name            string             `json:"name"`
-	Options         *json.RawMessage   `json:"options"`
-	ValidationRegex sql.NullString     `json:"validation_regex"`
-	CreatedAt       time.Time          `json:"created_at"`
-	IsDeleted       bool               `json:"is_deleted"`
-	DataType        AttributesDataType `json:"data_type"`
-}
-
-func (q *Queries) ListAttributes(ctx context.Context, arg ListAttributesParams) ([]ListAttributesRow, error) {
+func (q *Queries) ListAttributes(ctx context.Context, arg ListAttributesParams) ([]Attribute, error) {
 	rows, err := q.db.QueryContext(ctx, listAttributes,
 		arg.Column1,
 		arg.Name,
@@ -310,9 +261,9 @@ func (q *Queries) ListAttributes(ctx context.Context, arg ListAttributesParams) 
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListAttributesRow
+	var items []Attribute
 	for rows.Next() {
-		var i ListAttributesRow
+		var i Attribute
 		if err := rows.Scan(
 			&i.ID,
 			&i.Code,
@@ -337,21 +288,21 @@ func (q *Queries) ListAttributes(ctx context.Context, arg ListAttributesParams) 
 }
 
 const listCategories = `-- name: ListCategories :many
-SELECT c.id, c.name, COALESCE(c.code, '') AS code, c.created_at, c.is_deleted,    
-       (SELECT COUNT(*) FROM category_attributes ca WHERE ca.category_id = c.id) AS attribute_count    
-FROM categories c    
-WHERE c.is_deleted = 0    
-  AND (? = '' OR c.name LIKE ? OR c.code LIKE ?)    
-ORDER BY c.name    
+SELECT c.id, c.name, c.code, c.created_at, c.is_deleted,  
+       (SELECT COUNT(*) FROM category_attributes ca WHERE ca.category_id = c.id) AS attribute_count  
+FROM categories c  
+WHERE c.is_deleted = 0  
+  AND (? = '' OR c.name LIKE ? OR c.code LIKE ?)  
+ORDER BY c.name  
 LIMIT ? OFFSET ?
 `
 
 type ListCategoriesParams struct {
-	Column1 interface{}    `json:"column_1"`
-	Name    string         `json:"name"`
-	Code    sql.NullString `json:"code"`
-	Limit   int32          `json:"limit"`
-	Offset  int32          `json:"offset"`
+	Column1 interface{} `json:"column_1"`
+	Name    string      `json:"name"`
+	Code    string      `json:"code"`
+	Limit   int32       `json:"limit"`
+	Offset  int32       `json:"offset"`
 }
 
 type ListCategoriesRow struct {
@@ -414,7 +365,7 @@ type ListCategoryAttributesRow struct {
 	DefaultValue    sql.NullString     `json:"default_value"`
 	SortOrder       int32              `json:"sort_order"`
 	AttributeID     string             `json:"attribute_id"`
-	Code            sql.NullString     `json:"code"`
+	Code            string             `json:"code"`
 	Name            string             `json:"name"`
 	DataType        AttributesDataType `json:"data_type"`
 	Options         *json.RawMessage   `json:"options"`
@@ -474,9 +425,9 @@ UPDATE categories SET name = ?, code = ? WHERE id = ?
 `
 
 type UpdateCategoryParams struct {
-	Name string         `json:"name"`
-	Code sql.NullString `json:"code"`
-	ID   string         `json:"id"`
+	Name string `json:"name"`
+	Code string `json:"code"`
+	ID   string `json:"id"`
 }
 
 func (q *Queries) UpdateCategory(ctx context.Context, arg UpdateCategoryParams) error {

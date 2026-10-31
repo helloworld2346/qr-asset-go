@@ -4,33 +4,33 @@
 INSERT INTO attributes (id, code, name, data_type, options, validation_regex)
 VALUES (?, ?, ?, ?, ?, ?);
 
--- name: GetAttributeByID :one    
-SELECT id, COALESCE(code, '') AS code, name, options, validation_regex, created_at, is_deleted, data_type    
-FROM attributes    
-WHERE id = ? AND is_deleted = 0    
-LIMIT 1;    
-    
--- name: GetAttributeByCode :one    
-SELECT id, COALESCE(code, '') AS code, name, options, validation_regex, created_at, is_deleted, data_type    
-FROM attributes    
-WHERE code = ? AND is_deleted = 0    
-LIMIT 1;    
-    
--- name: ListAttributes :many    
-SELECT id, COALESCE(code, '') AS code, name, options, validation_regex, created_at, is_deleted, data_type    
-FROM attributes    
-WHERE is_deleted = 0    
-  AND (? = '' OR name LIKE ? OR code LIKE ?)    
-ORDER BY code    
-LIMIT ? OFFSET ?;  
+-- name: GetAttributeByID :one  
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
+FROM attributes  
+WHERE id = ? AND is_deleted = 0  
+LIMIT 1;  
+  
+-- name: GetAttributeByCode :one  
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
+FROM attributes  
+WHERE code = ? AND is_deleted = 0  
+LIMIT 1;  
+  
+-- name: ListAttributes :many  
+SELECT id, code, name, options, validation_regex, created_at, is_deleted, data_type  
+FROM attributes  
+WHERE is_deleted = 0  
+  AND (? = '' OR name LIKE ? OR code LIKE ?)  
+ORDER BY code  
+LIMIT ? OFFSET ?;
 
 -- name: CountAttributes :one  
 SELECT COUNT(*) FROM attributes  
 WHERE is_deleted = 0  
   AND (? = '' OR name LIKE ? OR code LIKE ?);  
 
--- name: DeleteAttribute :exec  
-UPDATE attributes SET is_deleted = 1, code = NULL WHERE id = ?;
+-- name: DeleteAttribute :exec
+UPDATE attributes SET is_deleted = 1 WHERE id = ?;
 
 -- name: CountCategoryAttributeUsage :one
 SELECT COUNT(*) FROM category_attributes WHERE attribute_id = ?;
@@ -40,25 +40,25 @@ SELECT COUNT(*) FROM category_attributes WHERE attribute_id = ?;
 -- name: CreateCategory :exec
 INSERT INTO categories (id, name, code) VALUES (?, ?, ?);
 
--- name: GetCategoryByID :one  
-SELECT id, name, COALESCE(code, '') AS code, created_at, is_deleted  
-FROM categories  
-WHERE id = ? AND is_deleted = 0  
-LIMIT 1;  
-  
--- name: GetCategoryByCode :one  
-SELECT id, name, COALESCE(code, '') AS code, created_at, is_deleted  
-FROM categories  
-WHERE code = ? AND is_deleted = 0  
-LIMIT 1;  
-  
--- name: ListCategories :many    
-SELECT c.id, c.name, COALESCE(c.code, '') AS code, c.created_at, c.is_deleted,    
-       (SELECT COUNT(*) FROM category_attributes ca WHERE ca.category_id = c.id) AS attribute_count    
-FROM categories c    
-WHERE c.is_deleted = 0    
-  AND (? = '' OR c.name LIKE ? OR c.code LIKE ?)    
-ORDER BY c.name    
+-- name: GetCategoryByID :one
+SELECT id, name, code, created_at, is_deleted
+FROM categories
+WHERE id = ? AND is_deleted = 0
+LIMIT 1;
+
+-- name: GetCategoryByCode :one
+SELECT id, name, code, created_at, is_deleted
+FROM categories
+WHERE code = ? AND is_deleted = 0
+LIMIT 1;
+
+-- name: ListCategories :many  
+SELECT c.id, c.name, c.code, c.created_at, c.is_deleted,  
+       (SELECT COUNT(*) FROM category_attributes ca WHERE ca.category_id = c.id) AS attribute_count  
+FROM categories c  
+WHERE c.is_deleted = 0  
+  AND (? = '' OR c.name LIKE ? OR c.code LIKE ?)  
+ORDER BY c.name  
 LIMIT ? OFFSET ?;  
 
 -- name: CountCategories :one  
@@ -69,8 +69,8 @@ WHERE is_deleted = 0
 -- name: UpdateCategory :exec
 UPDATE categories SET name = ?, code = ? WHERE id = ?;
 
--- name: DeleteCategory :exec  
-UPDATE categories SET is_deleted = 1, code = NULL WHERE id = ?;
+-- name: DeleteCategory :exec
+UPDATE categories SET is_deleted = 1 WHERE id = ?;
 
 -- name: CountAssetsInCategory :one
 SELECT COUNT(*) FROM assets WHERE category_id = ? AND is_deleted = 0;
