@@ -29,6 +29,7 @@ import (
 	"github.com/helloworld2346/qr-asset-go/internal/qr"
 	"github.com/helloworld2346/qr-asset-go/internal/scan"
 	"github.com/helloworld2346/qr-asset-go/internal/stats"
+	"github.com/helloworld2346/qr-asset-go/internal/web"
 )
 
 func main() {
@@ -129,8 +130,9 @@ func main() {
 				auditHandler.RegisterAdmin(r)
 			})
 		})
+		web.Register(r)
 	})
-	
+
 	serveSPA(r)
 
 	addr := ":" + cfg.AppPort
