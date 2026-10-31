@@ -8,6 +8,7 @@ package dbgen
 import (
 	"context"
 	"database/sql"
+	"time"
 )
 
 const bumpDepartmentSeq = `-- name: BumpDepartmentSeq :exec
@@ -48,9 +49,9 @@ WHERE is_deleted = 0
 `
 
 type CountDepartmentsParams struct {
-	Column1 interface{} `json:"column_1"`
-	Name    string      `json:"name"`
-	Code    string      `json:"code"`
+	Column1 interface{}    `json:"column_1"`
+	Name    string         `json:"name"`
+	Code    sql.NullString `json:"code"`
 }
 
 func (q *Queries) CountDepartments(ctx context.Context, arg CountDepartmentsParams) (int64, error) {
@@ -76,10 +77,10 @@ INSERT INTO departments (id, name, code, code_prefix) VALUES (?, ?, ?, ?)
 `
 
 type CreateDepartmentParams struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	Code       string `json:"code"`
-	CodePrefix string `json:"code_prefix"`
+	ID         string         `json:"id"`
+	Name       string         `json:"name"`
+	Code       sql.NullString `json:"code"`
+	CodePrefix string         `json:"code_prefix"`
 }
 
 func (q *Queries) CreateDepartment(ctx context.Context, arg CreateDepartmentParams) error {
@@ -93,7 +94,7 @@ func (q *Queries) CreateDepartment(ctx context.Context, arg CreateDepartmentPara
 }
 
 const deleteDepartment = `-- name: DeleteDepartment :exec
-UPDATE departments SET is_deleted = 1 WHERE id = ?
+UPDATE departments SET is_deleted = 1, code = NULL WHERE id = ?
 `
 
 func (q *Queries) DeleteDepartment(ctx context.Context, id string) error {
@@ -102,15 +103,25 @@ func (q *Queries) DeleteDepartment(ctx context.Context, id string) error {
 }
 
 const getDepartmentByCode = `-- name: GetDepartmentByCode :one
-SELECT id, name, code, created_at, is_deleted, code_prefix, code_seq  
-FROM departments  
-WHERE code = ? AND is_deleted = 0  
+SELECT id, name, COALESCE(code, '') AS code, created_at, is_deleted, code_prefix, code_seq    
+FROM departments    
+WHERE code = ? AND is_deleted = 0    
 LIMIT 1
 `
 
-func (q *Queries) GetDepartmentByCode(ctx context.Context, code string) (Department, error) {
+type GetDepartmentByCodeRow struct {
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	Code       string    `json:"code"`
+	CreatedAt  time.Time `json:"created_at"`
+	IsDeleted  bool      `json:"is_deleted"`
+	CodePrefix string    `json:"code_prefix"`
+	CodeSeq    int32     `json:"code_seq"`
+}
+
+func (q *Queries) GetDepartmentByCode(ctx context.Context, code sql.NullString) (GetDepartmentByCodeRow, error) {
 	row := q.db.QueryRowContext(ctx, getDepartmentByCode, code)
-	var i Department
+	var i GetDepartmentByCodeRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -124,15 +135,25 @@ func (q *Queries) GetDepartmentByCode(ctx context.Context, code string) (Departm
 }
 
 const getDepartmentByID = `-- name: GetDepartmentByID :one
-SELECT id, name, code, created_at, is_deleted, code_prefix, code_seq  
-FROM departments  
-WHERE id = ? AND is_deleted = 0  
+SELECT id, name, COALESCE(code, '') AS code, created_at, is_deleted, code_prefix, code_seq    
+FROM departments    
+WHERE id = ? AND is_deleted = 0    
 LIMIT 1
 `
 
-func (q *Queries) GetDepartmentByID(ctx context.Context, id string) (Department, error) {
+type GetDepartmentByIDRow struct {
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	Code       string    `json:"code"`
+	CreatedAt  time.Time `json:"created_at"`
+	IsDeleted  bool      `json:"is_deleted"`
+	CodePrefix string    `json:"code_prefix"`
+	CodeSeq    int32     `json:"code_seq"`
+}
+
+func (q *Queries) GetDepartmentByID(ctx context.Context, id string) (GetDepartmentByIDRow, error) {
 	row := q.db.QueryRowContext(ctx, getDepartmentByID, id)
-	var i Department
+	var i GetDepartmentByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -146,23 +167,33 @@ func (q *Queries) GetDepartmentByID(ctx context.Context, id string) (Department,
 }
 
 const listDepartments = `-- name: ListDepartments :many
-SELECT id, name, code, created_at, is_deleted, code_prefix, code_seq  
-FROM departments  
-WHERE is_deleted = 0  
-  AND (? = '' OR name LIKE ? OR code LIKE ?)  
-ORDER BY name  
+SELECT id, name, COALESCE(code, '') AS code, created_at, is_deleted, code_prefix, code_seq    
+FROM departments    
+WHERE is_deleted = 0    
+  AND (? = '' OR name LIKE ? OR code LIKE ?)    
+ORDER BY name    
 LIMIT ? OFFSET ?
 `
 
 type ListDepartmentsParams struct {
-	Column1 interface{} `json:"column_1"`
-	Name    string      `json:"name"`
-	Code    string      `json:"code"`
-	Limit   int32       `json:"limit"`
-	Offset  int32       `json:"offset"`
+	Column1 interface{}    `json:"column_1"`
+	Name    string         `json:"name"`
+	Code    sql.NullString `json:"code"`
+	Limit   int32          `json:"limit"`
+	Offset  int32          `json:"offset"`
 }
 
-func (q *Queries) ListDepartments(ctx context.Context, arg ListDepartmentsParams) ([]Department, error) {
+type ListDepartmentsRow struct {
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	Code       string    `json:"code"`
+	CreatedAt  time.Time `json:"created_at"`
+	IsDeleted  bool      `json:"is_deleted"`
+	CodePrefix string    `json:"code_prefix"`
+	CodeSeq    int32     `json:"code_seq"`
+}
+
+func (q *Queries) ListDepartments(ctx context.Context, arg ListDepartmentsParams) ([]ListDepartmentsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listDepartments,
 		arg.Column1,
 		arg.Name,
@@ -174,9 +205,9 @@ func (q *Queries) ListDepartments(ctx context.Context, arg ListDepartmentsParams
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Department
+	var items []ListDepartmentsRow
 	for rows.Next() {
-		var i Department
+		var i ListDepartmentsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -221,9 +252,9 @@ UPDATE departments SET name = ?, code = ? WHERE id = ?
 `
 
 type UpdateDepartmentParams struct {
-	Name string `json:"name"`
-	Code string `json:"code"`
-	ID   string `json:"id"`
+	Name string         `json:"name"`
+	Code sql.NullString `json:"code"`
+	ID   string         `json:"id"`
 }
 
 func (q *Queries) UpdateDepartment(ctx context.Context, arg UpdateDepartmentParams) error {

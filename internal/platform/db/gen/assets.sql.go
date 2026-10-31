@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"time"
 )
 
 const countAssets = `-- name: CountAssets :one
@@ -48,14 +49,13 @@ func (q *Queries) CountAssets(ctx context.Context, arg CountAssetsParams) (int64
 }
 
 const createAsset = `-- name: CreateAsset :exec
-
 INSERT INTO assets (id, code, name, category_id, department_id, attributes, status, created_by)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type CreateAssetParams struct {
 	ID           string           `json:"id"`
-	Code         string           `json:"code"`
+	Code         sql.NullString   `json:"code"`
 	Name         string           `json:"name"`
 	CategoryID   string           `json:"category_id"`
 	DepartmentID string           `json:"department_id"`
@@ -64,7 +64,6 @@ type CreateAssetParams struct {
 	CreatedBy    string           `json:"created_by"`
 }
 
-// Assets: CRUD + list (department/category/status filter + search) + status change + history
 func (q *Queries) CreateAsset(ctx context.Context, arg CreateAssetParams) error {
 	_, err := q.db.ExecContext(ctx, createAsset,
 		arg.ID,
@@ -80,14 +79,32 @@ func (q *Queries) CreateAsset(ctx context.Context, arg CreateAssetParams) error 
 }
 
 const getAssetByCode = `-- name: GetAssetByCode :one
-SELECT id, name, category_id, department_id, location_id, attributes, status, is_printed, created_by, created_at, is_deleted, code FROM assets WHERE code = ? AND is_deleted = 0
+SELECT id, COALESCE(code, '') AS code, name, category_id, department_id, location_id,  
+       attributes, status, is_printed, created_by, created_at, is_deleted  
+FROM assets WHERE code = ? AND is_deleted = 0
 `
 
-func (q *Queries) GetAssetByCode(ctx context.Context, code string) (Asset, error) {
+type GetAssetByCodeRow struct {
+	ID           string           `json:"id"`
+	Code         string           `json:"code"`
+	Name         string           `json:"name"`
+	CategoryID   string           `json:"category_id"`
+	DepartmentID string           `json:"department_id"`
+	LocationID   sql.NullString   `json:"location_id"`
+	Attributes   *json.RawMessage `json:"attributes"`
+	Status       AssetsStatus     `json:"status"`
+	IsPrinted    bool             `json:"is_printed"`
+	CreatedBy    string           `json:"created_by"`
+	CreatedAt    time.Time        `json:"created_at"`
+	IsDeleted    bool             `json:"is_deleted"`
+}
+
+func (q *Queries) GetAssetByCode(ctx context.Context, code sql.NullString) (GetAssetByCodeRow, error) {
 	row := q.db.QueryRowContext(ctx, getAssetByCode, code)
-	var i Asset
+	var i GetAssetByCodeRow
 	err := row.Scan(
 		&i.ID,
+		&i.Code,
 		&i.Name,
 		&i.CategoryID,
 		&i.DepartmentID,
@@ -98,20 +115,37 @@ func (q *Queries) GetAssetByCode(ctx context.Context, code string) (Asset, error
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.IsDeleted,
-		&i.Code,
 	)
 	return i, err
 }
 
 const getAssetByID = `-- name: GetAssetByID :one
-SELECT id, name, category_id, department_id, location_id, attributes, status, is_printed, created_by, created_at, is_deleted, code FROM assets WHERE id = ? AND is_deleted = 0
+SELECT id, COALESCE(code, '') AS code, name, category_id, department_id, location_id,  
+       attributes, status, is_printed, created_by, created_at, is_deleted  
+FROM assets WHERE id = ? AND is_deleted = 0
 `
 
-func (q *Queries) GetAssetByID(ctx context.Context, id string) (Asset, error) {
+type GetAssetByIDRow struct {
+	ID           string           `json:"id"`
+	Code         string           `json:"code"`
+	Name         string           `json:"name"`
+	CategoryID   string           `json:"category_id"`
+	DepartmentID string           `json:"department_id"`
+	LocationID   sql.NullString   `json:"location_id"`
+	Attributes   *json.RawMessage `json:"attributes"`
+	Status       AssetsStatus     `json:"status"`
+	IsPrinted    bool             `json:"is_printed"`
+	CreatedBy    string           `json:"created_by"`
+	CreatedAt    time.Time        `json:"created_at"`
+	IsDeleted    bool             `json:"is_deleted"`
+}
+
+func (q *Queries) GetAssetByID(ctx context.Context, id string) (GetAssetByIDRow, error) {
 	row := q.db.QueryRowContext(ctx, getAssetByID, id)
-	var i Asset
+	var i GetAssetByIDRow
 	err := row.Scan(
 		&i.ID,
+		&i.Code,
 		&i.Name,
 		&i.CategoryID,
 		&i.DepartmentID,
@@ -122,7 +156,6 @@ func (q *Queries) GetAssetByID(ctx context.Context, id string) (Asset, error) {
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.IsDeleted,
-		&i.Code,
 	)
 	return i, err
 }
@@ -191,13 +224,15 @@ func (q *Queries) ListAssetStatusHistory(ctx context.Context, assetID string) ([
 }
 
 const listAssets = `-- name: ListAssets :many
-SELECT id, name, category_id, department_id, location_id, attributes, status, is_printed, created_by, created_at, is_deleted, code FROM assets
-WHERE is_deleted = 0
-  AND (? = '' OR department_id = ?)
-  AND (? = '' OR category_id = ?)
-  AND (? = '' OR status = ?)
-  AND (? = '' OR name LIKE ?)
-ORDER BY created_at DESC, id DESC
+SELECT id, COALESCE(code, '') AS code, name, category_id, department_id, location_id,  
+       attributes, status, is_printed, created_by, created_at, is_deleted  
+FROM assets  
+WHERE is_deleted = 0  
+  AND (? = '' OR department_id = ?)  
+  AND (? = '' OR category_id = ?)  
+  AND (? = '' OR status = ?)  
+  AND (? = '' OR name LIKE ?)  
+ORDER BY created_at DESC, id DESC  
 LIMIT ? OFFSET ?
 `
 
@@ -214,7 +249,22 @@ type ListAssetsParams struct {
 	Offset       int32        `json:"offset"`
 }
 
-func (q *Queries) ListAssets(ctx context.Context, arg ListAssetsParams) ([]Asset, error) {
+type ListAssetsRow struct {
+	ID           string           `json:"id"`
+	Code         string           `json:"code"`
+	Name         string           `json:"name"`
+	CategoryID   string           `json:"category_id"`
+	DepartmentID string           `json:"department_id"`
+	LocationID   sql.NullString   `json:"location_id"`
+	Attributes   *json.RawMessage `json:"attributes"`
+	Status       AssetsStatus     `json:"status"`
+	IsPrinted    bool             `json:"is_printed"`
+	CreatedBy    string           `json:"created_by"`
+	CreatedAt    time.Time        `json:"created_at"`
+	IsDeleted    bool             `json:"is_deleted"`
+}
+
+func (q *Queries) ListAssets(ctx context.Context, arg ListAssetsParams) ([]ListAssetsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listAssets,
 		arg.Column1,
 		arg.DepartmentID,
@@ -231,11 +281,12 @@ func (q *Queries) ListAssets(ctx context.Context, arg ListAssetsParams) ([]Asset
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Asset
+	var items []ListAssetsRow
 	for rows.Next() {
-		var i Asset
+		var i ListAssetsRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.Code,
 			&i.Name,
 			&i.CategoryID,
 			&i.DepartmentID,
@@ -246,7 +297,6 @@ func (q *Queries) ListAssets(ctx context.Context, arg ListAssetsParams) ([]Asset
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.IsDeleted,
-			&i.Code,
 		); err != nil {
 			return nil, err
 		}
@@ -271,7 +321,7 @@ func (q *Queries) MarkAssetPrinted(ctx context.Context, id string) error {
 }
 
 const softDeleteAsset = `-- name: SoftDeleteAsset :exec
-UPDATE assets SET is_deleted = 1 WHERE id = ? AND is_deleted = 0
+UPDATE assets SET is_deleted = 1, code = NULL WHERE id = ? AND is_deleted = 0
 `
 
 func (q *Queries) SoftDeleteAsset(ctx context.Context, id string) error {

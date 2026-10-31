@@ -1,14 +1,16 @@
--- Assets: CRUD + list (department/category/status filter + search) + status change + history
-
 -- name: CreateAsset :exec
 INSERT INTO assets (id, code, name, category_id, department_id, attributes, status, created_by)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 
--- name: GetAssetByID :one
-SELECT * FROM assets WHERE id = ? AND is_deleted = 0;
-
--- name: GetAssetByCode :one
-SELECT * FROM assets WHERE code = ? AND is_deleted = 0;
+-- name: GetAssetByID :one  
+SELECT id, COALESCE(code, '') AS code, name, category_id, department_id, location_id,  
+       attributes, status, is_printed, created_by, created_at, is_deleted  
+FROM assets WHERE id = ? AND is_deleted = 0;  
+  
+-- name: GetAssetByCode :one  
+SELECT id, COALESCE(code, '') AS code, name, category_id, department_id, location_id,  
+       attributes, status, is_printed, created_by, created_at, is_deleted  
+FROM assets WHERE code = ? AND is_deleted = 0;  
 
 -- name: CountAssets :one
 SELECT COUNT(*) FROM assets
@@ -17,16 +19,18 @@ WHERE is_deleted = 0
   AND (? = '' OR category_id = ?)
   AND (? = '' OR status = ?)
   AND (? = '' OR name LIKE ?);
-
--- name: ListAssets :many
-SELECT * FROM assets
-WHERE is_deleted = 0
-  AND (? = '' OR department_id = ?)
-  AND (? = '' OR category_id = ?)
-  AND (? = '' OR status = ?)
-  AND (? = '' OR name LIKE ?)
-ORDER BY created_at DESC, id DESC
-LIMIT ? OFFSET ?;
+  
+-- name: ListAssets :many  
+SELECT id, COALESCE(code, '') AS code, name, category_id, department_id, location_id,  
+       attributes, status, is_printed, created_by, created_at, is_deleted  
+FROM assets  
+WHERE is_deleted = 0  
+  AND (? = '' OR department_id = ?)  
+  AND (? = '' OR category_id = ?)  
+  AND (? = '' OR status = ?)  
+  AND (? = '' OR name LIKE ?)  
+ORDER BY created_at DESC, id DESC  
+LIMIT ? OFFSET ?;  
 
 -- name: UpdateAsset :exec
 UPDATE assets
@@ -35,9 +39,9 @@ WHERE id = ? AND is_deleted = 0;
 
 -- name: UpdateAssetStatus :exec
 UPDATE assets SET status = ? WHERE id = ? AND is_deleted = 0;
-
--- name: SoftDeleteAsset :exec
-UPDATE assets SET is_deleted = 1 WHERE id = ? AND is_deleted = 0;
+  
+-- name: SoftDeleteAsset :exec  
+UPDATE assets SET is_deleted = 1, code = NULL WHERE id = ? AND is_deleted = 0;
 
 -- name: MarkAssetPrinted :exec
 UPDATE assets SET is_printed = 1 WHERE id = ? AND is_deleted = 0;

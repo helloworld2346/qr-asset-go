@@ -18,9 +18,9 @@ WHERE is_deleted = 0
 `
 
 type CountUsersParams struct {
-	Column1  interface{} `json:"column_1"`
-	Username string      `json:"username"`
-	FullName string      `json:"full_name"`
+	Column1  interface{}    `json:"column_1"`
+	Username sql.NullString `json:"username"`
+	FullName string         `json:"full_name"`
 }
 
 func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
@@ -37,7 +37,7 @@ VALUES (?, ?, ?, ?, ?, ?)
 
 type CreateUserParams struct {
 	ID           string         `json:"id"`
-	Username     string         `json:"username"`
+	Username     sql.NullString `json:"username"`
 	FullName     string         `json:"full_name"`
 	PasswordHash string         `json:"password_hash"`
 	Role         UsersRole      `json:"role"`
@@ -66,7 +66,7 @@ func (q *Queries) DeleteExpiredTokens(ctx context.Context) error {
 }
 
 const deleteUser = `-- name: DeleteUser :exec
-UPDATE users SET is_deleted = 1 WHERE id = ?
+UPDATE users SET is_deleted = 1, username = NULL WHERE id = ?
 `
 
 func (q *Queries) DeleteUser(ctx context.Context, id string) error {
@@ -75,15 +75,27 @@ func (q *Queries) DeleteUser(ctx context.Context, id string) error {
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, username, password_hash, department_id, is_locked, created_at, is_deleted, full_name, role  
+SELECT id, COALESCE(username, '') AS username, password_hash, department_id, is_locked, created_at, is_deleted, full_name, role  
 FROM users  
 WHERE id = ? AND is_deleted = 0  
 LIMIT 1
 `
 
-func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
+type GetUserByIDRow struct {
+	ID           string         `json:"id"`
+	Username     string         `json:"username"`
+	PasswordHash string         `json:"password_hash"`
+	DepartmentID sql.NullString `json:"department_id"`
+	IsLocked     bool           `json:"is_locked"`
+	CreatedAt    time.Time      `json:"created_at"`
+	IsDeleted    bool           `json:"is_deleted"`
+	FullName     string         `json:"full_name"`
+	Role         UsersRole      `json:"role"`
+}
+
+func (q *Queries) GetUserByID(ctx context.Context, id string) (GetUserByIDRow, error) {
 	row := q.db.QueryRowContext(ctx, getUserByID, id)
-	var i User
+	var i GetUserByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Username,
@@ -99,15 +111,27 @@ func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, username, password_hash, department_id, is_locked, created_at, is_deleted, full_name, role  
+SELECT id, COALESCE(username, '') AS username, password_hash, department_id, is_locked, created_at, is_deleted, full_name, role  
 FROM users  
 WHERE username = ? AND is_deleted = 0  
 LIMIT 1
 `
 
-func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User, error) {
+type GetUserByUsernameRow struct {
+	ID           string         `json:"id"`
+	Username     string         `json:"username"`
+	PasswordHash string         `json:"password_hash"`
+	DepartmentID sql.NullString `json:"department_id"`
+	IsLocked     bool           `json:"is_locked"`
+	CreatedAt    time.Time      `json:"created_at"`
+	IsDeleted    bool           `json:"is_deleted"`
+	FullName     string         `json:"full_name"`
+	Role         UsersRole      `json:"role"`
+}
+
+func (q *Queries) GetUserByUsername(ctx context.Context, username sql.NullString) (GetUserByUsernameRow, error) {
 	row := q.db.QueryRowContext(ctx, getUserByUsername, username)
-	var i User
+	var i GetUserByUsernameRow
 	err := row.Scan(
 		&i.ID,
 		&i.Username,
@@ -148,7 +172,7 @@ func (q *Queries) IsTokenInvalidated(ctx context.Context, jti string) (bool, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, username, password_hash, department_id, is_locked, created_at, is_deleted, full_name, role  
+SELECT id, COALESCE(username, '') AS username, password_hash, department_id, is_locked, created_at, is_deleted, full_name, role  
 FROM users  
 WHERE is_deleted = 0  
   AND (? = '' OR username LIKE ? OR full_name LIKE ?)  
@@ -157,14 +181,26 @@ LIMIT ? OFFSET ?
 `
 
 type ListUsersParams struct {
-	Column1  interface{} `json:"column_1"`
-	Username string      `json:"username"`
-	FullName string      `json:"full_name"`
-	Limit    int32       `json:"limit"`
-	Offset   int32       `json:"offset"`
+	Column1  interface{}    `json:"column_1"`
+	Username sql.NullString `json:"username"`
+	FullName string         `json:"full_name"`
+	Limit    int32          `json:"limit"`
+	Offset   int32          `json:"offset"`
 }
 
-func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, error) {
+type ListUsersRow struct {
+	ID           string         `json:"id"`
+	Username     string         `json:"username"`
+	PasswordHash string         `json:"password_hash"`
+	DepartmentID sql.NullString `json:"department_id"`
+	IsLocked     bool           `json:"is_locked"`
+	CreatedAt    time.Time      `json:"created_at"`
+	IsDeleted    bool           `json:"is_deleted"`
+	FullName     string         `json:"full_name"`
+	Role         UsersRole      `json:"role"`
+}
+
+func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error) {
 	rows, err := q.db.QueryContext(ctx, listUsers,
 		arg.Column1,
 		arg.Username,
@@ -176,9 +212,9 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]User, e
 		return nil, err
 	}
 	defer rows.Close()
-	var items []User
+	var items []ListUsersRow
 	for rows.Next() {
-		var i User
+		var i ListUsersRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Username,
