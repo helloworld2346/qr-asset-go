@@ -30,7 +30,7 @@ WHERE is_deleted = 0
   AND (? = '' OR name LIKE ? OR code LIKE ?);  
 
 -- name: DeleteAttribute :exec
-UPDATE attributes SET is_deleted = 1 WHERE id = ?;
+UPDATE attributes SET is_deleted = 1, code = CONCAT('_del_', id) WHERE id = ?;  
 
 -- name: CountCategoryAttributeUsage :one
 SELECT COUNT(*) FROM category_attributes WHERE attribute_id = ?;
@@ -70,7 +70,7 @@ WHERE is_deleted = 0
 UPDATE categories SET name = ?, code = ? WHERE id = ?;
 
 -- name: DeleteCategory :exec
-UPDATE categories SET is_deleted = 1 WHERE id = ?;
+UPDATE categories SET is_deleted = 1, code = CONCAT('_del_', id) WHERE id = ?;
 
 -- name: CountAssetsInCategory :one
 SELECT COUNT(*) FROM assets WHERE category_id = ? AND is_deleted = 0;

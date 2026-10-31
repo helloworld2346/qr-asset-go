@@ -66,7 +66,7 @@ func (q *Queries) DeleteExpiredTokens(ctx context.Context) error {
 }
 
 const deleteUser = `-- name: DeleteUser :exec
-UPDATE users SET is_deleted = 1 WHERE id = ?
+UPDATE users SET is_deleted = 1, username = CONCAT('_del_', id) WHERE id = ?
 `
 
 func (q *Queries) DeleteUser(ctx context.Context, id string) error {

@@ -28,7 +28,7 @@ WHERE is_deleted = 0
   AND (? = '' OR username LIKE ? OR full_name LIKE ?);  
   
 -- name: DeleteUser :exec  
-UPDATE users SET is_deleted = 1 WHERE id = ?;  
+UPDATE users SET is_deleted = 1, username = CONCAT('_del_', id) WHERE id = ?;
   
 -- name: LockUser :exec  
 UPDATE users SET is_locked = 1 WHERE id = ?;  

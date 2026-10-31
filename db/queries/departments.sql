@@ -40,7 +40,7 @@ UPDATE departments SET code_seq = code_seq + 1 WHERE id = ?;
 UPDATE departments SET name = ?, code = ? WHERE id = ?;
 
 -- name: DeleteDepartment :exec
-UPDATE departments SET is_deleted = 1 WHERE id = ?;
+UPDATE departments SET is_deleted = 1, code = CONCAT('_del_', LEFT(id, 26)) WHERE id = ?;
 
 -- name: CountUsersInDepartment :one
 SELECT COUNT(*) FROM users WHERE department_id = ? AND is_deleted = 0;

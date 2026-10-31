@@ -37,7 +37,7 @@ WHERE id = ? AND is_deleted = 0;
 UPDATE assets SET status = ? WHERE id = ? AND is_deleted = 0;
 
 -- name: SoftDeleteAsset :exec
-UPDATE assets SET is_deleted = 1 WHERE id = ? AND is_deleted = 0;
+UPDATE assets SET is_deleted = 1, code = CONCAT('~', SUBSTR(MD5(id), 1, 11)) WHERE id = ? AND is_deleted = 0;
 
 -- name: MarkAssetPrinted :exec
 UPDATE assets SET is_printed = 1 WHERE id = ? AND is_deleted = 0;

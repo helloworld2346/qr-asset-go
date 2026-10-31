@@ -271,7 +271,7 @@ func (q *Queries) MarkAssetPrinted(ctx context.Context, id string) error {
 }
 
 const softDeleteAsset = `-- name: SoftDeleteAsset :exec
-UPDATE assets SET is_deleted = 1 WHERE id = ? AND is_deleted = 0
+UPDATE assets SET is_deleted = 1, code = CONCAT('~', SUBSTR(MD5(id), 1, 11)) WHERE id = ? AND is_deleted = 0
 `
 
 func (q *Queries) SoftDeleteAsset(ctx context.Context, id string) error {

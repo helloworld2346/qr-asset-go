@@ -129,7 +129,7 @@ func (q *Queries) CreateCategory(ctx context.Context, arg CreateCategoryParams) 
 }
 
 const deleteAttribute = `-- name: DeleteAttribute :exec
-UPDATE attributes SET is_deleted = 1 WHERE id = ?
+UPDATE attributes SET is_deleted = 1, code = CONCAT('_del_', id) WHERE id = ?
 `
 
 func (q *Queries) DeleteAttribute(ctx context.Context, id string) error {
@@ -138,7 +138,7 @@ func (q *Queries) DeleteAttribute(ctx context.Context, id string) error {
 }
 
 const deleteCategory = `-- name: DeleteCategory :exec
-UPDATE categories SET is_deleted = 1 WHERE id = ?
+UPDATE categories SET is_deleted = 1, code = CONCAT('_del_', id) WHERE id = ?
 `
 
 func (q *Queries) DeleteCategory(ctx context.Context, id string) error {

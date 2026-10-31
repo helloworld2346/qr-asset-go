@@ -93,7 +93,7 @@ func (q *Queries) CreateDepartment(ctx context.Context, arg CreateDepartmentPara
 }
 
 const deleteDepartment = `-- name: DeleteDepartment :exec
-UPDATE departments SET is_deleted = 1 WHERE id = ?
+UPDATE departments SET is_deleted = 1, code = CONCAT('_del_', LEFT(id, 26)) WHERE id = ?
 `
 
 func (q *Queries) DeleteDepartment(ctx context.Context, id string) error {
